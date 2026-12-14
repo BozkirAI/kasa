@@ -1,0 +1,20 @@
+{
+  "name": "KonPLR — BozkırEdu Sıfır-Bilgi Parola Yöneticisi ve 2FA",
+  "short_name": "KonPLR",
+  "description": "Sunucusuz, sıfır ağ bağlantılı, çevrimdışı Web Crypto AES-256-GCM parola yöneticisi, canlı RFC 6238 2FA (TOTP) doğrulayıcı ve yerel .bkenc dosya şifreleyici.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "lang": "tr",
+  "categories": ["security", "utilities", "productivity"],
+  "icons": [
+    {
+      "src": "./brand/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="tr" data-theme="dark" data-preset="bw-dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content"
+    />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
+    <link rel="icon" type="image/svg+xml" href="./brand/favicon.svg" />
+    <link rel="apple-touch-icon" href="./brand/favicon.svg" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <script src="./boot.js"></script>
+    <style>
+      #boot-curtain {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background-color: var(--surface-page, #000000);
+        color: var(--ink-primary, #ffffff);
+        opacity: 1;
+        transition: opacity 280ms cubic-bezier(0.23, 1, 0.32, 1);
+        pointer-events: none;
+      }
+      #boot-curtain.boot-curtain-done {
+        opacity: 0;
+      }
+      :root[data-animations="off"] #boot-curtain {
+        transition: none;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #boot-curtain {
+          transition: none;
+        }
+      }
+    </style>
+
+    <title>KonPLR — BozkırEdu Sıfır-Bilgi AES-256-GCM Parola Yöneticisi ve Canlı 2FA</title>
+    <meta
+      name="description"
+      content="KonPLR (BozkırEdu Kasa): Ücretsiz, reklamsız, sunucusuz ve sıfır ağ bağlantılı Sıfır-Bilgi Web Crypto AES-256-GCM parola yöneticisi, canlı RFC 6238 2FA (TOTP) doğrulayıcı, parola sağlık röntgeni ve yerel .bkenc dosya şifreleyici."
+    />
+    <meta
+      name="keywords"
+      content="KonPLR, BozkırEdu Kasa, parola yöneticisi, sıfır bilgi parola kasası, AES-256-GCM, Web Crypto API, PBKDF2, canlı 2FA TOTP doğrulayıcı, yerel dosya şifreleme, bkenc, bkvault, çevrimdışı PWA, BozkırEdu, BozkırAI"
+    />
+    <meta name="author" content="Deniz Çınar Güven (BozkırAI / BozkırEdu)" />
+    <meta
+      name="robots"
+      content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
+    />
+    <link rel="canonical" href="https://kasa.bozkiredu.org/" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="tr_TR" />
+    <meta property="og:site_name" content="KonPLR — BozkırEdu Kasa" />
+    <meta
+      property="og:title"
+      content="KonPLR — BozkırEdu Sıfır-Bilgi AES-256-GCM Parola Yöneticisi ve 2FA"
+    />
+    <meta
+      property="og:description"
+      content="Sunucusuz, reklamsız ve çevrimdışı Web Crypto AES-256-GCM parola kasası, RFC 6238 canlı 2FA (TOTP), parola entropi röntgeni ve yerel .bkenc dosya şifreleyici."
+    />
+    <meta property="og:url" content="https://kasa.bozkiredu.org/" />
+    <meta property="og:image" content="https://kasa.bozkiredu.org/brand/og-cover.png" />
+    <meta
+      property="og:image:alt"
+      content="BozkırEdu Kasa sıfır-bilgi parola yöneticisi ve canlı 2FA arayüzü"
+    />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta
+      name="twitter:title"
+      content="KonPLR — BozkırEdu Sıfır-Bilgi AES-256-GCM Parola Yöneticisi"
+    />
+    <meta
+      name="twitter:description"
+      content="Ücretsiz, açık kaynak (MIT), sıfır ağ bağlantılı Web Crypto AES-256-GCM parola yöneticisi, canlı 2FA ve yerel .bkenc dosya şifreleyici."
+    />
+    <meta name="twitter:image" content="https://kasa.bozkiredu.org/brand/og-cover.png" />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "KonPLR",
+        "alternateName": "BozkırEdu Kasa — Zero-Knowledge Vault",
+        "url": "https://kasa.bozkiredu.org/",
+        "description": "Ücretsiz, reklamsız, sunucusuz, sıfır ağ bağlantılı ve çevrimdışı çalışabilen Sıfır-Bilgi Web Crypto AES-256-GCM parola yöneticisi, canlı RFC 6238 2FA (TOTP) doğrulayıcı, parola güvenlik denetçisi ve yerel .bkenc dosya şifreleme uygulaması.",
+        "inLanguage": "tr",
+        "applicationCategory": "SecurityApplication",
+        "operatingSystem": "Web, Windows, macOS, Linux, Android, iOS",
+        "isAccessibleForFree": true,
+        "license": "https://opensource.org/licenses/MIT",
+        "author": {
+          "@type": "Person",
+          "name": "Deniz Çınar Güven"
+        },
+        "publisher": {
+          "@type": "Organization",
+          "name": "BozkırEdu / BozkırAI",
+          "url": "https://bozkiredu.org/"
+        },
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "TRY"
+        },
+        "featureList": [
+          "PBKDF2-HMAC-SHA256 (600.000 iterasyon) + AES-256-GCM doğrulamalı şifreleme",
+          "Canlı RFC 6238 2FA (TOTP) doğrulayıcı",
+          "Parola Sağlık Röntgeni ve Türkçe/İngilizce Diceware üretici",
+          "Bağımsız yerel .bkenc dosya şifreleyici ve çözücü",
+          "Taşınabilir .bkvault yedekleme, çakışmasız birleştirme ve Chrome/Bitwarden CSV içe aktarma",
+          "Çevrimdışı PWA desteği ve sıkı CSP connect-src none koruması"
+        ]
+      }
+    </script>
+  </head>
+  <body>
+    <div id="boot-curtain" aria-hidden="true">
+      <span style="font-family: system-ui, sans-serif; font-size: 13px; letter-spacing: 0.14em; text-transform: uppercase; opacity: 0.7;">
+        BozkırEdu · KonPLR
+      </span>
+    </div>
+    <div id="root"></div>
+    <noscript>
+      <main style="max-width:720px;margin:2rem auto;padding:1.5rem;font-family:system-ui,sans-serif;line-height:1.6">
+        <h1>KonPLR — BozkırEdu Sıfır-Bilgi AES-256-GCM Parola Yöneticisi</h1>
+        <p>
+          BozkırEdu Kasa, tarayıcının yerleşik Web Crypto API (crypto.subtle) motorunu kullanarak
+          parolalarını, 2FA (TOTP) doğrulama kodlarını ve yerel dosyalarını tamamen cihazında
+          şifreleyen ücretsiz, reklamsız, sunucusuz ve açık kaynaklı (MIT) bir güvenlik uygulamasıdır.
+        </p>
+        <ul>
+          <li>PBKDF2-HMAC-SHA256 (600.000 iterasyon) + 16-bayt rastgele Salt + 12-bayt IV + AES-256-GCM</li>
+          <li>Canlı RFC 6238 HMAC-SHA1 2FA (TOTP) üretici</li>
+          <li>Parola Sağlık Röntgeni (Zayıf, Tekrar Kullanılan, Eski) ve Diceware üretici</li>
+          <li>Bağımsız yerel .bkenc dosya şifreleyici ve taşınabilir .bkvault yedekleme</li>
+        </ul>
+        <p>
+          Web Crypto API işlemleri cihazında yerel JavaScript ile yürütüldüğünden uygulamayı
+          kullanmak için tarayıcında JavaScript’i etkinleştirmen gerekir.
+        </p>
+      </main>
+    </noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
