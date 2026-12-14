@@ -304,7 +304,7 @@ export function VaultGate({
                     }}
                   >
                     <WifiOff className="h-3 w-3" aria-hidden="true" />
-                    connect-src &apos;none&apos; · Sıfır Ağ · MIT
+                    connect-src &apos;self&apos; · 0 Dış Ağ · MIT
                   </span>
                   <a
                     href="https://mtal.bozkiredu.org"
@@ -713,7 +713,7 @@ export function VaultGate({
                           className="font-mono-code mt-0.5 font-semibold"
                           style={{ color: "var(--accent-safe)" }}
                         >
-                          connect-src none
+                          connect-src &apos;self&apos; (0 Dış Ağ)
                         </dd>
                       </div>
                     </dl>
@@ -822,7 +822,7 @@ export function VaultGate({
                   <div className="flex items-center gap-2.5">
                     <WifiOff className="h-4 w-4" aria-hidden="true" />
                     <h3 className="text-sm font-bold">
-                      CSP connect-src &apos;none&apos; ile Sıfır Veri Sızıntısı
+                      CSP connect-src &apos;self&apos; ile Sıfır Dış Veri Sızıntısı
                     </h3>
                   </div>
                   <p
@@ -871,7 +871,19 @@ export function VaultGate({
             KonPLR · BozkırEdu Kasa (<code>kasa.bozkiredu.org</code>) · Geliştirici:
             Deniz Çınar Güven (BozkırAI / BozkırEdu)
           </p>
-          <p className="font-mono-code">MIT Lisansı · %100 Yerel &amp; Çevrimdışı</p>
+          <div className="flex flex-wrap items-center gap-3 font-mono-code">
+            <span>MIT Lisansı · %100 Yerel &amp; Çevrimdışı</span>
+            <span aria-hidden="true">·</span>
+            <a
+              href="https://bozkiredu.org/gizlilik"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline-offset-4 hover:underline"
+              style={{ color: "var(--ink-secondary)" }}
+            >
+              Gizlilik &amp; KVKK ↗
+            </a>
+          </div>
         </footer>
       </main>
     </div>
