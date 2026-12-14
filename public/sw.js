@@ -1,4 +1,4 @@
-const CACHE_NAME = "bozkiredu-kasa-offline-v1";
+const CACHE_NAME = "bozkiredu-kasa-offline-v2";
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -51,7 +51,10 @@ self.addEventListener("fetch", (event) => {
           }
           return res;
         })
-        .catch(() => caches.match("./index.html"))
+        .catch(async () => {
+          const fallback = await caches.match("./index.html");
+          return fallback || Response.error();
+        })
     );
     return;
   }
