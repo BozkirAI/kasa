@@ -23,6 +23,7 @@ import {
   PBKDF2_ITERATIONS,
   VaultCryptoError,
 } from "../crypto/vaultCrypto";
+import { useI18n } from "../lib/i18n";
 import {
   calculateEntropyBits,
   classifyPasswordStrength,
@@ -69,10 +70,11 @@ export function VaultGate({
   onOpenDemo,
   onVaultReset,
 }: VaultGateProps) {
+  const { locale, toggleLocale, t, localizeStrength } = useI18n();
   const bkvaultFileRef = useRef<HTMLInputElement>(null);
 
   const [showFileEncryptor, setShowFileEncryptor] = useState(false);
-  const [vaultName, setVaultName] = useState("Kişisel Kasam");
+  const [vaultName, setVaultName] = useState("");
   const [masterPassword, setMasterPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -105,13 +107,12 @@ export function VaultGate({
     setErrorText(null);
 
     if (!masterPassword) {
-      triggerError("Devam etmek için ana parolanı yazmalısın.");
+      triggerError(t("gate.errEmptyPw"));
       return;
     }
 
     if (isUnlockMode && activeEnvelope) {
       setDialStatus("deriving");
-      // Let the browser paint the rotating SVG vault wheels before PBKDF2 starts
       await new Promise((r) => requestAnimationFrame(() => r(undefined)));
       try {
         const result = await decryptVault(activeEnvelope, masterPassword);
@@ -134,22 +135,23 @@ export function VaultGate({
           animationsEnabled ? 220 : 0
         );
       } catch (err) {
-        triggerError(
-          err instanceof VaultCryptoError
-            ? err.message
-            : "Ana parola doğrulanamadı. Büyük/küçük harf durumunu kontrol edip tekrar dene."
-        );
+        if (err instanceof VaultCryptoError && err.code === "WRONG_PASSWORD") {
+          triggerError(t("gate.errWrongPw"));
+        } else {
+          triggerError(
+            err instanceof VaultCryptoError ? err.message : t("gate.errWrongPw")
+          );
+        }
       }
       return;
     }
 
-    // Create new vault mode
     if (masterPassword.length < 10) {
-      triggerError("Ana parola güvenliği için en az 10 karakter belirlemelisin.");
+      triggerError(t("gate.errShortPw"));
       return;
     }
     if (masterPassword !== confirmPassword) {
-      triggerError("İki ana parola alanı eşleşmiyor.");
+      triggerError(t("gate.errMismatchPw"));
       return;
     }
 
@@ -157,7 +159,9 @@ export function VaultGate({
     await new Promise((r) => requestAnimationFrame(() => r(undefined)));
 
     try {
-      const freshVault = createEmptyVault(vaultName.trim() || "BozkırEdu Kasam");
+      const freshVault = createEmptyVault(
+        vaultName.trim() || t("gate.defaultVaultName")
+      );
       const { envelope, key, salt } = await encryptVault(
         freshVault,
         masterPassword
@@ -179,9 +183,7 @@ export function VaultGate({
         animationsEnabled ? 220 : 0
       );
     } catch (err) {
-      triggerError(
-        err instanceof Error ? err.message : "Yeni kasa oluşturulamadı."
-      );
+      triggerError(err instanceof Error ? err.message : t("gate.errCreate"));
     }
   };
 
@@ -190,7 +192,7 @@ export function VaultGate({
       const text = await file.text();
       const parsed = JSON.parse(text) as EncryptedVaultEnvelope;
       if (!parsed || parsed.format !== "bozkiredu-kasa-v1") {
-        triggerError("Bu dosya geçerli bir BozkırEdu .bkvault kasası değil.");
+        triggerError(t("gate.errInvalidBkvault"));
         return;
       }
       setImportedEnvelope(parsed);
@@ -198,7 +200,7 @@ export function VaultGate({
       setErrorText(null);
       setMasterPassword("");
     } catch {
-      triggerError(".bkvault dosyası okunamadı. Dosya bozulmuş olabilir.");
+      triggerError(t("gate.errReadBkvault"));
     }
   };
 
@@ -208,7 +210,7 @@ export function VaultGate({
   return (
     <div className="min-h-dvh">
       <a href="#gate-main" className="skip-link">
-        Ana içeriğe atla
+        {t("common.skipToContent")}
       </a>
 
       {/* Editorial Sticky Header */}
@@ -221,39 +223,53 @@ export function VaultGate({
             type="button"
             onClick={() => setShowFileEncryptor(false)}
             className="pressable min-w-0 text-left"
-            aria-label="BozkırEdu KonPLR Ana Sayfa"
+            aria-label={t("common.homeAria")}
           >
             <BrandMark resolvedTheme={resolvedTheme} />
           </button>
 
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          <div className="flex shrink-0 items-center gap-1 sm:gap-2">
             <button
               type="button"
               onClick={() => setShowFileEncryptor((v) => !v)}
-              className={`pressable inline-flex h-9 items-center gap-1.5 px-2 text-xs font-semibold sm:px-3 ${
+              className={`pressable inline-flex h-8 items-center gap-1.5 px-2 text-xs font-semibold sm:h-9 sm:px-3 ${
                 showFileEncryptor ? "btn-ink" : "btn-subtle"
               }`}
-              aria-label="Bağımsız .bkenc dosya şifreleyici"
+              aria-label={t("gate.fileEncryptorAria")}
             >
               <FileLock2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span className="hidden sm:inline">Dosya Şifreleyici</span>
-              <span className="font-mono-code text-[10px]">.bkenc</span>
+              <span className="hidden sm:inline">
+                {t("gate.fileEncryptorBtn")}
+              </span>
+              <span className="font-mono-code hidden text-[10px] min-[380px]:inline">
+                .bkenc
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={toggleLocale}
+              className="pressable btn-subtle font-mono-code flex h-8 items-center justify-center px-2 text-[11px] font-bold uppercase sm:h-9 sm:px-2.5"
+              aria-label={t("common.langSwitchAria")}
+              title={t("common.langSwitchTitle")}
+            >
+              {locale === "tr" ? "EN" : "TR"}
             </button>
 
             <button
               type="button"
               onClick={onToggleLowRam}
-              className="pressable btn-subtle flex h-9 w-9 items-center justify-center gap-1.5 text-xs font-semibold md:w-auto md:px-2.5"
+              className="pressable btn-subtle flex h-8 w-8 items-center justify-center gap-1.5 text-xs font-semibold sm:h-9 sm:w-9 md:w-auto md:px-2.5"
               aria-pressed={!animationsEnabled}
               title={
                 animationsEnabled
-                  ? "Animasyonsuz / Düşük RAM modunu aç"
-                  : "Animasyonları tekrar aç"
+                  ? t("common.lowRamEnableTitle")
+                  : t("common.lowRamDisableTitle")
               }
               aria-label={
                 animationsEnabled
-                  ? "Animasyonsuz düşük RAM modunu aç"
-                  : "Animasyonları aç"
+                  ? t("common.lowRamEnableTitle")
+                  : t("common.lowRamDisableTitle")
               }
             >
               {animationsEnabled ? (
@@ -262,16 +278,16 @@ export function VaultGate({
                 <ZapOff className="h-4 w-4" aria-hidden="true" />
               )}
               <span className="hidden md:inline">
-                {animationsEnabled ? "60 FPS" : "Düşük RAM"}
+                {animationsEnabled ? "60 FPS" : t("common.lowRam")}
               </span>
             </button>
 
             <button
               type="button"
               onClick={onToggleTheme}
-              className="pressable btn-subtle flex h-9 w-9 items-center justify-center"
-              aria-label="Tema değiştir"
-              title="Aydınlık / OLED Siyah tema geçişi"
+              className="pressable btn-subtle flex h-8 w-8 items-center justify-center sm:h-9 sm:w-9"
+              aria-label={t("common.themeToggleAria")}
+              title={t("common.themeToggleTitle")}
             >
               <Contrast className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -292,7 +308,6 @@ export function VaultGate({
           <>
             {/* HERO + VAULT GATE */}
             <section className="grid grid-cols-1 items-start gap-10 lg:grid-cols-12 lg:gap-12">
-              {/* Left Column: Editorial Statement + Unlock / Create Form */}
               <div className="space-y-6 lg:col-span-7">
                 <div className="flex flex-wrap items-center gap-2.5">
                   <span
@@ -304,7 +319,7 @@ export function VaultGate({
                     }}
                   >
                     <WifiOff className="h-3 w-3" aria-hidden="true" />
-                    connect-src &apos;self&apos; · 0 Dış Ağ · MIT
+                    {t("gate.badgeZeroNet")}
                   </span>
                   <a
                     href="https://mtal.bozkiredu.org"
@@ -317,25 +332,24 @@ export function VaultGate({
                       color: "var(--ink-secondary)",
                     }}
                   >
-                    <span>BozkırEdu Ekosistemi</span>
+                    <span>{t("gate.badgeEcosystem")}</span>
                     <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
                   </a>
                 </div>
 
                 <h1 className="text-3xl leading-[1.08] tracking-tight sm:text-5xl">
-                  <span className="brand-light">KonPLR ile sıfır-bilgi ve </span>
-                  <span className="brand-emphasis">kriptografik</span>
-                  <span className="brand-light"> parola kasan</span>
+                  <span className="brand-light">{t("gate.heroLead")}</span>
+                  <span className="brand-emphasis">
+                    {t("gate.heroEmphasis")}
+                  </span>
+                  <span className="brand-light">{t("gate.heroTail")}</span>
                 </h1>
 
                 <p
                   className="prose-measure text-sm leading-relaxed sm:text-base"
                   style={{ color: "var(--ink-secondary)" }}
                 >
-                  BozkırEdu ekosisteminin açık kaynak kasası KonPLR; parolalarını,
-                  2FA (TOTP) doğrulama kodlarını ve özel dosyalarını yalnızca
-                  tarayıcının yerleşik Web Crypto motoruyla cihazında şifreler.
-                  Hesap, bulut, reklam ve dış ağ isteği yoktur.
+                  {t("gate.heroSub")}
                 </p>
 
                 {/* Vault Gate Form */}
@@ -350,10 +364,12 @@ export function VaultGate({
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h2 className="text-base font-bold tracking-tight">
                       {importedFileName
-                        ? `Taşınabilir Kasa: ${importedFileName}`
+                        ? t("gate.formTitleImported", {
+                            name: importedFileName,
+                          })
                         : isUnlockMode
-                          ? "Kasanın Kilidini Aç"
-                          : "Yeni Sıfır-Bilgi Kasası Kur"}
+                          ? t("gate.formTitleUnlock")
+                          : t("gate.formTitleCreate")}
                     </h2>
                     <span
                       className="font-mono-code rounded border px-2 py-0.5 text-[11px]"
@@ -374,14 +390,14 @@ export function VaultGate({
                         className="mb-1.5 block text-xs font-medium"
                         style={{ color: "var(--ink-secondary)" }}
                       >
-                        Kasa Adı
+                        {t("gate.vaultNameLabel")}
                       </label>
                       <input
                         id="gate-vault-name"
                         type="text"
                         value={vaultName}
                         onChange={(e) => setVaultName(e.target.value)}
-                        placeholder="Örn. Deniz Kişisel Kasa"
+                        placeholder={t("gate.vaultNamePlaceholder")}
                         className="field-input"
                       />
                     </div>
@@ -393,7 +409,7 @@ export function VaultGate({
                       className="mb-1.5 block text-xs font-medium"
                       style={{ color: "var(--ink-secondary)" }}
                     >
-                      Ana Parola *
+                      {t("gate.masterPasswordLabel")}
                     </label>
                     <div className="relative">
                       <input
@@ -406,8 +422,8 @@ export function VaultGate({
                         }}
                         placeholder={
                           isUnlockMode
-                            ? "Ana parolanı gir"
-                            : "En az 10 karakterli güçlü ana parola belirle"
+                            ? t("gate.masterPasswordPlaceholderUnlock")
+                            : t("gate.masterPasswordPlaceholderCreate")
                         }
                         autoComplete={
                           isUnlockMode ? "current-password" : "new-password"
@@ -423,8 +439,8 @@ export function VaultGate({
                         style={{ color: "var(--ink-secondary)" }}
                         aria-label={
                           showPassword
-                            ? "Ana parolayı gizle"
-                            : "Ana parolayı göster"
+                            ? t("gate.masterPasswordHideAria")
+                            : t("gate.masterPasswordShowAria")
                         }
                       >
                         {showPassword ? (
@@ -459,7 +475,7 @@ export function VaultGate({
                           className="font-mono-code tabular-nums"
                           style={{ color: "var(--ink-secondary)" }}
                         >
-                          {entropyBits} bit · {strength.label}
+                          {entropyBits} bit · {localizeStrength(strength.label)}
                         </span>
                       </div>
                     )}
@@ -472,7 +488,7 @@ export function VaultGate({
                         className="mb-1.5 block text-xs font-medium"
                         style={{ color: "var(--ink-secondary)" }}
                       >
-                        Ana Parolayı Doğrula *
+                        {t("gate.confirmPasswordLabel")}
                       </label>
                       <input
                         id="gate-confirm-password"
@@ -482,7 +498,7 @@ export function VaultGate({
                           setConfirmPassword(e.target.value);
                           if (errorText) setErrorText(null);
                         }}
-                        placeholder="Ana parolayı tekrar yaz"
+                        placeholder={t("gate.confirmPasswordPlaceholder")}
                         autoComplete="new-password"
                         className="field-input font-mono-code"
                       />
@@ -513,10 +529,10 @@ export function VaultGate({
                       <Lock className="h-4 w-4" aria-hidden="true" />
                       <span>
                         {dialStatus === "deriving"
-                          ? "PBKDF2 600.000 Tur Türetiliyor…"
+                          ? t("gate.submitDeriving")
                           : isUnlockMode
-                            ? "Kasayı Aç"
-                            : "Kasayı Şifrele ve Kur"}
+                            ? t("gate.submitUnlock")
+                            : t("gate.submitCreate")}
                       </span>
                       <ArrowRight className="h-4 w-4" aria-hidden="true" />
                     </button>
@@ -527,11 +543,11 @@ export function VaultGate({
                       className="pressable btn-outline inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-semibold sm:text-sm"
                     >
                       <Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />
-                      <span>Örnek Demo Kasasını İncele</span>
+                      <span>{t("gate.demoButton")}</span>
                     </button>
                   </div>
 
-                  {/* Secondary Actions: Open .bkvault & Reset */}
+                  {/* Secondary Actions */}
                   <div
                     className="flex flex-wrap items-center justify-between gap-2 border-t pt-3 text-xs"
                     style={{
@@ -547,7 +563,7 @@ export function VaultGate({
                         style={{ color: "var(--ink-primary)" }}
                       >
                         <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>.bkvault Dosyası Aç</span>
+                        <span>{t("gate.openBkvault")}</span>
                       </button>
                       <input
                         ref={bkvaultFileRef}
@@ -570,16 +586,17 @@ export function VaultGate({
                           }}
                           className="underline underline-offset-4"
                         >
-                          İptal
+                          {t("common.close")}
                         </button>
                       )}
                     </div>
 
-                    {existingEnvelope && !importedEnvelope && (
-                      confirmReset ? (
+                    {existingEnvelope &&
+                      !importedEnvelope &&
+                      (confirmReset ? (
                         <div className="flex items-center gap-2">
                           <span style={{ color: "var(--accent-danger)" }}>
-                            Yerel kasa silinsin mi?
+                            {t("gate.resetConfirmQuestion")}
                           </span>
                           <button
                             type="button"
@@ -592,13 +609,13 @@ export function VaultGate({
                             className="font-semibold underline"
                             style={{ color: "var(--accent-danger)" }}
                           >
-                            Evet, Sıfırla
+                            {t("gate.resetConfirmYes")}
                           </button>
                           <button
                             type="button"
                             onClick={() => setConfirmReset(false)}
                           >
-                            Vazgeç
+                            {t("common.cancel")}
                           </button>
                         </div>
                       ) : (
@@ -608,15 +625,14 @@ export function VaultGate({
                           className="inline-flex items-center gap-1 hover:underline"
                         >
                           <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>Yerel kasayı sıfırla</span>
+                          <span>{t("gate.resetLocal")}</span>
                         </button>
-                      )
-                    )}
+                      ))}
                   </div>
                 </form>
               </div>
 
-              {/* Right Column: Mechanical Concentric Vault Dial & Cryptographic Telemetry */}
+              {/* Right Column: Mechanical Concentric Vault Dial & Telemetry */}
               <div className="space-y-4 lg:col-span-5">
                 <SpotlightCard className="p-6">
                   <div className="space-y-5">
@@ -625,7 +641,7 @@ export function VaultGate({
                         className="font-mono-code text-[11px] font-semibold uppercase"
                         style={{ color: "var(--ink-muted)" }}
                       >
-                        Kriptografik Mühür
+                        {t("gate.sealLabel")}
                       </span>
                       <span
                         className="font-mono-code rounded border px-2 py-0.5 text-[11px] font-semibold"
@@ -649,14 +665,14 @@ export function VaultGate({
                         }}
                       >
                         {dialStatus === "deriving"
-                          ? "ANAHTAR TÜRETİLİYOR"
+                          ? t("gate.dialDeriving")
                           : dialStatus === "unlocked"
-                            ? "DOĞRULANDI"
+                            ? t("gate.dialUnlocked")
                             : dialStatus === "error"
-                              ? "DOĞRULAMA HATASI"
+                              ? t("gate.dialError")
                               : existingEnvelope
-                                ? "YEREL KASA MÜHÜRLÜ"
-                                : "KİLİTLİ · HAZIR"}
+                                ? t("gate.dialSealed")
+                                : t("gate.dialReady")}
                       </span>
                     </div>
 
@@ -674,10 +690,10 @@ export function VaultGate({
                           className="text-[11px]"
                           style={{ color: "var(--ink-muted)" }}
                         >
-                          Anahtar Türetme
+                          {t("gate.specKdf")}
                         </dt>
                         <dd className="font-mono-code mt-0.5 font-semibold">
-                          PBKDF2 · 600.000
+                          PBKDF2 · 600K
                         </dd>
                       </div>
                       <div>
@@ -685,7 +701,7 @@ export function VaultGate({
                           className="text-[11px]"
                           style={{ color: "var(--ink-muted)" }}
                         >
-                          Şifreleme
+                          {t("gate.specCipher")}
                         </dt>
                         <dd className="font-mono-code mt-0.5 font-semibold">
                           AES-256-GCM
@@ -696,7 +712,7 @@ export function VaultGate({
                           className="text-[11px]"
                           style={{ color: "var(--ink-muted)" }}
                         >
-                          Salt / IV
+                          {t("gate.specSaltIv")}
                         </dt>
                         <dd className="font-mono-code mt-0.5 font-semibold">
                           16B Salt · 12B IV
@@ -707,13 +723,13 @@ export function VaultGate({
                           className="text-[11px]"
                           style={{ color: "var(--ink-muted)" }}
                         >
-                          Dış Ağ Politikası
+                          {t("gate.specNet")}
                         </dt>
                         <dd
                           className="font-mono-code mt-0.5 font-semibold"
                           style={{ color: "var(--accent-safe)" }}
                         >
-                          connect-src &apos;self&apos; (0 Dış Ağ)
+                          {t("gate.specNetVal")}
                         </dd>
                       </div>
                     </dl>
@@ -736,13 +752,13 @@ export function VaultGate({
                       </span>
                       <div>
                         <p className="text-xs font-bold">
-                          Bağımsız Yerel Dosya Şifreleyici (.bkenc)
+                          {t("gate.promoTitle")}
                         </p>
                         <p
                           className="text-[11px]"
                           style={{ color: "var(--ink-muted)" }}
                         >
-                          Kasa kurmadan PDF, ZIP veya yedek dosyalarını şifrele.
+                          {t("gate.promoSub")}
                         </p>
                       </div>
                     </div>
@@ -751,14 +767,14 @@ export function VaultGate({
                       onClick={() => setShowFileEncryptor(true)}
                       className="pressable btn-subtle shrink-0 px-3 py-1.5 text-xs font-semibold"
                     >
-                      Aç
+                      {t("common.open")}
                     </button>
                   </div>
                 </SpotlightCard>
               </div>
             </section>
 
-            {/* SECURITY MANIFESTO & ZERO-KNOWLEDGE ARCHITECTURE */}
+            {/* SECURITY MANIFESTO */}
             <section
               aria-labelledby="manifesto-heading"
               className="space-y-6 border-t pt-12"
@@ -769,14 +785,13 @@ export function VaultGate({
                   id="manifesto-heading"
                   className="text-2xl font-bold tracking-tight"
                 >
-                  Güvenlik Manifestosu ve Teknik Mimari
+                  {t("gate.manifestoTitle")}
                 </h2>
                 <p
                   className="prose-measure text-sm"
                   style={{ color: "var(--ink-secondary)" }}
                 >
-                  KonPLR (BozkırEdu Kasa), verini korumak için gizli bir sunucuya
-                  değil denetlenebilir tarayıcı kriptografisine dayanır.
+                  {t("gate.manifestoSub")}
                 </p>
               </div>
 
@@ -784,74 +799,52 @@ export function VaultGate({
                 <SpotlightCard className="p-5">
                   <div className="flex items-center gap-2.5">
                     <KeyRound className="h-4 w-4" aria-hidden="true" />
-                    <h3 className="text-sm font-bold">
-                      Standart Web Crypto API (crypto.subtle)
-                    </h3>
+                    <h3 className="text-sm font-bold">{t("gate.m1Title")}</h3>
                   </div>
                   <p
                     className="mt-2.5 text-xs leading-relaxed"
                     style={{ color: "var(--ink-secondary)" }}
                   >
-                    Ana parolan 16 bayt rastgele salt ile 600.000 iterasyonlu
-                    PBKDF2-HMAC-SHA256’dan geçirilerek dışa aktarılamaz
-                    (<code>extractable: false</code>) 256-bit AES-GCM anahtarına
-                    dönüştürülür. Her kayıtta taze 12 bayt IV üretilir ve zarf
-                    başlığı AAD olarak doğrulanır.
+                    {t("gate.m1Body")}
                   </p>
                 </SpotlightCard>
 
                 <SpotlightCard className="p-5">
                   <div className="flex items-center gap-2.5">
                     <Cpu className="h-4 w-4" aria-hidden="true" />
-                    <h3 className="text-sm font-bold">
-                      Anında Bellek Temizliği ve Hareketsizlik Kilidi
-                    </h3>
+                    <h3 className="text-sm font-bold">{t("gate.m2Title")}</h3>
                   </div>
                   <p
                     className="mt-2.5 text-xs leading-relaxed"
                     style={{ color: "var(--ink-secondary)" }}
                   >
-                    Ana parola ve türetilmiş anahtar diske hiç yazılmaz. Seçtiğin
-                    süre boyunca (1, 2, 5 veya 15 dk) işlem yapılmazsa ya da{" "}
-                    <kbd className="kbd-cap">Ctrl</kbd>+<kbd className="kbd-cap">L</kbd>{" "}
-                    basıldığında bellekteki çözülmüş kayıtlar anında sıfırlanır.
+                    {t("gate.m2Body")}
                   </p>
                 </SpotlightCard>
 
                 <SpotlightCard className="p-5">
                   <div className="flex items-center gap-2.5">
                     <WifiOff className="h-4 w-4" aria-hidden="true" />
-                    <h3 className="text-sm font-bold">
-                      CSP connect-src &apos;self&apos; ile Sıfır Dış Veri Sızıntısı
-                    </h3>
+                    <h3 className="text-sm font-bold">{t("gate.m3Title")}</h3>
                   </div>
                   <p
                     className="mt-2.5 text-xs leading-relaxed"
                     style={{ color: "var(--ink-secondary)" }}
                   >
-                    Cloudflare Pages güvenlik başlıkları ve uygulama mimarisi
-                    hiçbir harici API, analitik, CDN fontu veya yapay zekâ
-                    bağlantısı içermez. Sayfa bağlamında dışarıya tek bayt
-                    gönderilmesi tarayıcı düzeyinde engellenir.
+                    {t("gate.m3Body")}
                   </p>
                 </SpotlightCard>
 
                 <SpotlightCard className="p-5">
                   <div className="flex items-center gap-2.5">
                     <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-                    <h3 className="text-sm font-bold">
-                      Taşınabilir .bkvault, .bkenc ve Çevrimdışı PWA
-                    </h3>
+                    <h3 className="text-sm font-bold">{t("gate.m4Title")}</h3>
                   </div>
                   <p
                     className="mt-2.5 text-xs leading-relaxed"
                     style={{ color: "var(--ink-secondary)" }}
                   >
-                    Tüm kasanı şifreli <code>.bkvault</code> dosyası olarak
-                    yedekleyip başka bir bilgisayarda çakışmasız birleştirebilir,
-                    Chrome veya Bitwarden CSV dışa aktarımlarını yerel olarak
-                    içe alabilir ve Service Worker sayesinde internetsiz
-                    çalışabilirsin.
+                    {t("gate.m4Body")}
                   </p>
                 </SpotlightCard>
               </div>
@@ -859,7 +852,6 @@ export function VaultGate({
           </>
         )}
 
-        {/* Editorial Footer */}
         <footer
           className="flex flex-wrap items-center justify-between gap-3 border-t pt-6 text-xs"
           style={{
@@ -867,12 +859,9 @@ export function VaultGate({
             color: "var(--ink-muted)",
           }}
         >
-          <p>
-            KonPLR · BozkırEdu Kasa (<code>kasa.bozkiredu.org</code>) · Geliştirici:
-            Deniz Çınar Güven (BozkırAI / BozkırEdu)
-          </p>
-          <div className="flex flex-wrap items-center gap-3 font-mono-code">
-            <span>MIT Lisansı · %100 Yerel &amp; Çevrimdışı</span>
+          <p>{t("gate.footerLeft")}</p>
+          <div className="font-mono-code flex flex-wrap items-center gap-3">
+            <span>{t("gate.footerRight")}</span>
             <span aria-hidden="true">·</span>
             <a
               href="https://bozkiredu.org/gizlilik"
@@ -881,7 +870,7 @@ export function VaultGate({
               className="underline-offset-4 hover:underline"
               style={{ color: "var(--ink-secondary)" }}
             >
-              Gizlilik &amp; KVKK ↗
+              {t("gate.privacyLink")}
             </a>
           </div>
         </footer>

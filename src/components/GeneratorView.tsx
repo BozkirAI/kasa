@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react";
 import { Check, Copy, Plus, RefreshCw } from "lucide-react";
+import { useI18n } from "../lib/i18n";
 import {
   calculateEntropyBits,
   classifyPasswordStrength,
@@ -23,6 +24,7 @@ export function GeneratorView({
   onCopySecret,
   onUseInNewEntry,
 }: GeneratorViewProps) {
+  const { locale, t, localizeStrength } = useI18n();
   const [mode, setMode] = useState<GeneratorMode>("random");
   const [randomOpts, setRandomOpts] = useState<RandomPasswordOptions>({
     length: 20,
@@ -34,7 +36,7 @@ export function GeneratorView({
   });
   const [phraseOpts, setPhraseOpts] = useState<PassphraseOptions>({
     wordCount: 4,
-    language: "tr",
+    language: locale,
     separator: "-",
     capitalize: false,
     includeNumber: true,
@@ -70,9 +72,10 @@ export function GeneratorView({
 
   const entropyBits = calculateEntropyBits(value);
   const strength = classifyPasswordStrength(entropyBits);
+  const strengthText = localizeStrength(strength.label);
 
   const handleCopy = () => {
-    onCopySecret(value, "Üretilen parola");
+    onCopySecret(value, t("gen.copyLabel"));
     setCopied(true);
     window.setTimeout(() => setCopied(false), 1800);
   };
@@ -89,30 +92,29 @@ export function GeneratorView({
               color: "var(--ink-secondary)",
             }}
           >
-            crypto.getRandomValues · Sapmasız CSPRNG
+            {t("gen.badge")}
           </span>
           <h2 id="generator-heading" className="text-2xl font-bold tracking-tight">
-            Kriptografik Parola &amp; Kelime Dizisi Üretici
+            {t("gen.heading")}
           </h2>
           <p
             className="prose-measure text-sm"
             style={{ color: "var(--ink-secondary)" }}
           >
-            Donanım rastgeleliğiyle yüksek entropili karakter parolaları veya
-            akılda kalıcı Türkçe/İngilizce Diceware kelime dizileri üret.
+            {t("gen.sub")}
           </p>
         </div>
 
         <SlidingPillTabs<GeneratorMode>
-          ariaLabel="Parola üretici modu"
+          ariaLabel={t("gen.modeAria")}
           value={mode}
           onChange={(next) => {
             setMode(next);
             regenerate(next, randomOpts, phraseOpts);
           }}
           items={[
-            { id: "random", label: "Rastgele Karakter" },
-            { id: "passphrase", label: "Kelime Dizisi (Diceware)" },
+            { id: "random", label: t("gen.modeRandom") },
+            { id: "passphrase", label: t("gen.modePassphrase") },
           ]}
         />
       </div>
@@ -135,17 +137,17 @@ export function GeneratorView({
                 type="button"
                 onClick={() => regenerate()}
                 className="pressable btn-subtle inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold"
-                aria-label="Yeni parola üret"
+                aria-label={t("gen.refreshAria")}
               >
                 <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Yenile</span>
+                <span>{t("gen.refresh")}</span>
               </button>
               <IconMorphButton
                 active={copied}
                 idleIcon={<Copy className="h-3.5 w-3.5" />}
                 activeIcon={<Check className="h-3.5 w-3.5" />}
-                label="Kopyala"
-                activeLabel="Kopyalandı"
+                label={t("common.copy")}
+                activeLabel={t("common.copied")}
                 variant="ink"
                 className="px-3.5 py-2"
                 onClick={handleCopy}
@@ -157,7 +159,7 @@ export function GeneratorView({
             <div className="flex items-center gap-3">
               <div
                 className="flex items-center gap-1"
-                aria-label={`Parola gücü: ${strength.label}`}
+                aria-label={t("gen.strengthAria", { label: strengthText })}
               >
                 {[0, 1, 2, 3].map((idx) => (
                   <span
@@ -177,7 +179,7 @@ export function GeneratorView({
                 ))}
               </div>
               <span className="font-mono-code text-xs font-semibold tabular-nums">
-                {entropyBits} bit · {strength.label}
+                {entropyBits} bit · {strengthText}
               </span>
             </div>
 
@@ -187,7 +189,7 @@ export function GeneratorView({
               className="pressable btn-outline inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold"
             >
               <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Yeni Giriş Kaydında Kullan</span>
+              <span>{t("gen.useInEntry")}</span>
             </button>
           </div>
         </div>
@@ -199,9 +201,9 @@ export function GeneratorView({
           <div className="space-y-5">
             <div>
               <div className="mb-2 flex items-center justify-between text-xs font-semibold">
-                <label htmlFor="gen-length">Uzunluk</label>
+                <label htmlFor="gen-length">{t("gen.length")}</label>
                 <span className="font-mono-code tabular-nums">
-                  {randomOpts.length} karakter
+                  {t("gen.chars", { n: randomOpts.length })}
                 </span>
               </div>
               <input
@@ -222,11 +224,11 @@ export function GeneratorView({
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
               {(
                 [
-                  ["uppercase", "Büyük Harfler (A–Z)"],
-                  ["lowercase", "Küçük Harfler (a–z)"],
-                  ["numbers", "Rakamlar (0–9)"],
-                  ["symbols", "Semboller (!@#$)"],
-                  ["excludeAmbiguous", "Benzerleri Hariç Tut (I, l, 1, O, 0)"],
+                  ["uppercase", t("gen.optUpper")],
+                  ["lowercase", t("gen.optLower")],
+                  ["numbers", t("gen.optNumbers")],
+                  ["symbols", t("gen.optSymbols")],
+                  ["excludeAmbiguous", t("gen.optNoAmbiguous")],
                 ] as const
               ).map(([key, label]) => (
                 <label
@@ -257,9 +259,9 @@ export function GeneratorView({
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <div className="mb-2 flex items-center justify-between text-xs font-semibold">
-                  <label htmlFor="phrase-words">Kelime Sayısı</label>
+                  <label htmlFor="phrase-words">{t("gen.wordCount")}</label>
                   <span className="font-mono-code tabular-nums">
-                    {phraseOpts.wordCount} kelime
+                    {t("gen.words", { n: phraseOpts.wordCount })}
                   </span>
                 </div>
                 <input
@@ -282,13 +284,13 @@ export function GeneratorView({
 
               <div>
                 <span className="mb-2 block text-xs font-semibold">
-                  Kelime Listesi Dili
+                  {t("gen.wordlistLang")}
                 </span>
                 <div className="grid grid-cols-2 gap-2">
                   {(
                     [
-                      ["tr", "Türkçe (Örn. bakir-bozkir)"],
-                      ["en", "İngilizce (Örn. amber-falcon)"],
+                      ["tr", t("gen.langTr")],
+                      ["en", t("gen.langEn")],
                     ] as const
                   ).map(([lang, label]) => (
                     <button
@@ -316,7 +318,7 @@ export function GeneratorView({
                   htmlFor="phrase-sep"
                   className="mb-1.5 block text-xs font-semibold"
                 >
-                  Ayırıcı
+                  {t("gen.separator")}
                 </label>
                 <select
                   id="phrase-sep"
@@ -324,17 +326,18 @@ export function GeneratorView({
                   onChange={(e) => {
                     const next = {
                       ...phraseOpts,
-                      separator: e.target.value as PassphraseOptions["separator"],
+                      separator: e.target
+                        .value as PassphraseOptions["separator"],
                     };
                     setPhraseOpts(next);
                     regenerate("passphrase", randomOpts, next);
                   }}
                   className="field-input font-mono-code"
                 >
-                  <option value="-">Tire (-)</option>
-                  <option value=".">Nokta (.)</option>
-                  <option value="_">Alt çizgi (_)</option>
-                  <option value=" ">Boşluk</option>
+                  <option value="-">{t("gen.sepHyphen")}</option>
+                  <option value=".">{t("gen.sepDot")}</option>
+                  <option value="_">{t("gen.sepUnderscore")}</option>
+                  <option value=" ">{t("gen.sepSpace")}</option>
                 </select>
               </div>
 
@@ -358,7 +361,7 @@ export function GeneratorView({
                   }}
                   className="h-4 w-4 accent-[var(--ink-primary)]"
                 />
-                <span>Baş Harfleri Büyüt</span>
+                <span>{t("gen.capitalize")}</span>
               </label>
 
               <label
@@ -381,7 +384,7 @@ export function GeneratorView({
                   }}
                   className="h-4 w-4 accent-[var(--ink-primary)]"
                 />
-                <span>Sonuna Sayı Ekle (-48)</span>
+                <span>{t("gen.includeNumber")}</span>
               </label>
             </div>
           </div>

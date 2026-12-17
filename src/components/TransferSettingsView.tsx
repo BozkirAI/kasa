@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import {
   Download,
   FileSpreadsheet,
+  Globe,
   KeyRound,
   Layers,
   Palette,
@@ -11,6 +12,7 @@ import {
   ZapOff,
 } from "lucide-react";
 import { decryptVault, VaultCryptoError } from "../crypto/vaultCrypto";
+import { useI18n } from "../lib/i18n";
 import { THEME_PRESETS } from "../lib/theme";
 import { importEntriesFromCsv } from "../lib/vaultStorage";
 import type {
@@ -51,6 +53,7 @@ export function TransferSettingsView({
   onImportCsvEntries,
   onChangeMasterPassword,
 }: TransferSettingsViewProps) {
+  const { locale, setLocale, t, localizeTheme } = useI18n();
   const bkvaultInputRef = useRef<HTMLInputElement>(null);
   const csvInputRef = useRef<HTMLInputElement>(null);
 
@@ -70,7 +73,6 @@ export function TransferSettingsView({
     text: string;
   } | null>(null);
 
-  // Master password change
   const [oldPw, setOldPw] = useState("");
   const [newPw, setNewPw] = useState("");
   const [confirmNewPw, setConfirmNewPw] = useState("");
@@ -90,7 +92,7 @@ export function TransferSettingsView({
     } catch {
       setMergeStatus({
         kind: "err",
-        text: "Seçilen dosya geçerli bir .bkvault JSON zarfı değil.",
+        text: t("set.errBadBkvault"),
       });
     }
   };
@@ -105,7 +107,11 @@ export function TransferSettingsView({
       const stats = await onMergeIncomingVault(data);
       setMergeStatus({
         kind: "ok",
-        text: `Birleştirme tamamlandı: ${stats.added} yeni eklendi, ${stats.updated} güncellendi, ${stats.skippedDuplicates} tekrar atlandı.`,
+        text: t("set.mergeOk", {
+          added: stats.added,
+          updated: stats.updated,
+          skipped: stats.skippedDuplicates,
+        }),
       });
       setPendingBkvaultRaw(null);
       setPendingBkvaultName("");
@@ -114,9 +120,9 @@ export function TransferSettingsView({
       setMergeStatus({
         kind: "err",
         text:
-          err instanceof VaultCryptoError
+          err instanceof VaultCryptoError && locale === "tr"
             ? err.message
-            : "Yedek dosyası çözülemedi. Parolayı kontrol et.",
+            : t("set.mergeErr"),
       });
     } finally {
       setMerging(false);
@@ -131,19 +137,22 @@ export function TransferSettingsView({
       if (result.entries.length === 0) {
         setCsvStatus({
           kind: "err",
-          text: "CSV dosyasında içe aktarılacak geçerli kayıt bulunamadı.",
+          text: t("set.csvEmpty"),
         });
         return;
       }
       await onImportCsvEntries(result.entries, result.detectedSource);
       setCsvStatus({
         kind: "ok",
-        text: `${result.detectedSource} biçiminden ${result.entries.length} kayıt yerel olarak kasaya aktarıldı.`,
+        text: t("set.csvOk", {
+          source: result.detectedSource,
+          count: result.entries.length,
+        }),
       });
-    } catch (err) {
+    } catch {
       setCsvStatus({
         kind: "err",
-        text: err instanceof Error ? err.message : "CSV ayrıştırılamadı.",
+        text: t("set.csvErr"),
       });
     }
   };
@@ -152,17 +161,11 @@ export function TransferSettingsView({
     e.preventDefault();
     if (!onChangeMasterPassword) return;
     if (newPw.length < 10) {
-      setPwChangeStatus({
-        kind: "err",
-        text: "Yeni ana parola en az 10 karakter olmalıdır.",
-      });
+      setPwChangeStatus({ kind: "err", text: t("set.pwShort") });
       return;
     }
     if (newPw !== confirmNewPw) {
-      setPwChangeStatus({
-        kind: "err",
-        text: "Yeni parola doğrulaması eşleşmiyor.",
-      });
+      setPwChangeStatus({ kind: "err", text: t("set.pwMismatch") });
       return;
     }
     setChangingPw(true);
@@ -172,16 +175,9 @@ export function TransferSettingsView({
       setOldPw("");
       setNewPw("");
       setConfirmNewPw("");
-      setPwChangeStatus({
-        kind: "ok",
-        text: "Ana parola yeni 16-bayt Salt ve 600.000 PBKDF2 turuyla yenilendi.",
-      });
-    } catch (err) {
-      setPwChangeStatus({
-        kind: "err",
-        text:
-          err instanceof Error ? err.message : "Ana parola güncellenemedi.",
-      });
+      setPwChangeStatus({ kind: "ok", text: t("set.pwSuccess") });
+    } catch {
+      setPwChangeStatus({ kind: "err", text: t("set.pwErr") });
     } finally {
       setChangingPw(false);
     }
@@ -198,13 +194,13 @@ export function TransferSettingsView({
             color: "var(--ink-secondary)",
           }}
         >
-          Taşınabilir .bkvault · CSV Sihirbazı · Güvenlik Ayarları
+          {t("set.badge")}
         </span>
         <h2
           id="transfer-settings-heading"
           className="text-2xl font-bold tracking-tight"
         >
-          Aktarım, Yedekleme &amp; Ayarlar
+          {t("set.heading")}
         </h2>
       </div>
 
@@ -214,17 +210,13 @@ export function TransferSettingsView({
           <div className="space-y-4">
             <div className="flex items-center gap-2.5">
               <Layers className="h-5 w-5" aria-hidden="true" />
-              <h3 className="text-base font-bold">
-                Taşınabilir Şifreli Kasa (.bkvault)
-              </h3>
+              <h3 className="text-base font-bold">{t("set.bkvaultTitle")}</h3>
             </div>
             <p
               className="text-xs leading-relaxed"
               style={{ color: "var(--ink-secondary)" }}
             >
-              Tüm kasayı tek bir AES-256-GCM şifreli <code>.bkvault</code>{" "}
-              dosyası olarak indirip başka cihazda açabilir veya farklı bir
-              cihazdan gelen yedeği mevcut kasayla çakışmasız birleştirebilirsin.
+              {t("set.bkvaultSub")}
             </p>
 
             <div className="flex flex-wrap gap-2.5">
@@ -234,7 +226,7 @@ export function TransferSettingsView({
                 className="pressable btn-ink inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold"
               >
                 <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>.bkvault Olarak İndir</span>
+                <span>{t("set.bkvaultExport")}</span>
               </button>
 
               <button
@@ -243,7 +235,7 @@ export function TransferSettingsView({
                 className="pressable btn-outline inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold"
               >
                 <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>.bkvault Seç ve Birleştir</span>
+                <span>{t("set.bkvaultImport")}</span>
               </button>
               <input
                 ref={bkvaultInputRef}
@@ -268,21 +260,21 @@ export function TransferSettingsView({
                 }}
               >
                 <p className="font-mono-code text-xs font-semibold">
-                  Seçilen dosya: {pendingBkvaultName}
+                  {t("set.selectedFile", { name: pendingBkvaultName })}
                 </p>
                 <label
                   htmlFor="merge-vault-password"
                   className="block text-xs"
                   style={{ color: "var(--ink-secondary)" }}
                 >
-                  Bu .bkvault dosyasının ana parolası
+                  {t("set.mergePwLabel")}
                 </label>
                 <input
                   id="merge-vault-password"
                   type="password"
                   value={mergePassword}
                   onChange={(e) => setMergePassword(e.target.value)}
-                  placeholder="Yedek dosyasının ana parolası"
+                  placeholder={t("set.mergePwPlaceholder")}
                   className="field-input font-mono-code"
                 />
                 <div className="flex items-center justify-end gap-2">
@@ -294,14 +286,14 @@ export function TransferSettingsView({
                     }}
                     className="pressable btn-subtle px-3 py-1.5 text-xs font-semibold"
                   >
-                    Vazgeç
+                    {t("common.cancel")}
                   </button>
                   <button
                     type="submit"
                     disabled={merging || !mergePassword}
                     className="pressable btn-ink px-3.5 py-1.5 text-xs font-semibold disabled:opacity-50"
                   >
-                    {merging ? "Çözülüyor…" : "Çakışmasız Birleştir"}
+                    {merging ? t("set.merging") : t("set.mergeBtn")}
                   </button>
                 </div>
               </form>
@@ -333,18 +325,13 @@ export function TransferSettingsView({
           <div className="space-y-4">
             <div className="flex items-center gap-2.5">
               <FileSpreadsheet className="h-5 w-5" aria-hidden="true" />
-              <h3 className="text-base font-bold">
-                Chrome / Bitwarden CSV İçe Aktarma
-              </h3>
+              <h3 className="text-base font-bold">{t("set.csvTitle")}</h3>
             </div>
             <p
               className="text-xs leading-relaxed"
               style={{ color: "var(--ink-secondary)" }}
             >
-              Google Chrome, Edge, Brave veya Bitwarden’dan dışa aktardığın
-              standart <code>.csv</code> parola dosyasını tarayıcı içinde yerel
-              olarak ayrıştır ve şifreli kasana aktar. İçe aktarma sonrası ham
-              CSV dosyasını diskten silmeyi unutma.
+              {t("set.csvSub")}
             </p>
 
             <button
@@ -353,7 +340,7 @@ export function TransferSettingsView({
               className="pressable btn-subtle inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold"
             >
               <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>CSV Dosyası Seç (.csv)</span>
+              <span>{t("set.csvBtn")}</span>
             </button>
             <input
               ref={csvInputRef}
@@ -393,9 +380,7 @@ export function TransferSettingsView({
           <div className="space-y-5">
             <div className="flex items-center gap-2.5">
               <Timer className="h-5 w-5" aria-hidden="true" />
-              <h3 className="text-base font-bold">
-                Kilit, Pano &amp; Performans Ayarları
-              </h3>
+              <h3 className="text-base font-bold">{t("set.perfTitle")}</h3>
             </div>
 
             <div>
@@ -403,7 +388,7 @@ export function TransferSettingsView({
                 className="mb-2 block text-xs font-semibold"
                 style={{ color: "var(--ink-secondary)" }}
               >
-                Hareketsizlik Otomatik Kilit Süresi
+                {t("set.autoLockLabel")}
               </span>
               <div className="grid grid-cols-4 gap-2">
                 {([1, 2, 5, 15] as const).map((min) => (
@@ -420,7 +405,7 @@ export function TransferSettingsView({
                     }`}
                     aria-pressed={preferences.autoLockMinutes === min}
                   >
-                    {min} dk
+                    {t("set.minutes", { n: min })}
                   </button>
                 ))}
               </div>
@@ -434,12 +419,8 @@ export function TransferSettingsView({
               }}
             >
               <div>
-                <p className="font-semibold">
-                  20 Saniye Otomatik Pano Temizliği
-                </p>
-                <p style={{ color: "var(--ink-muted)" }}>
-                  Parola veya 2FA kopyalandığında 20 sn geri sayıp panoyu siler.
-                </p>
+                <p className="font-semibold">{t("set.clipTitle")}</p>
+                <p style={{ color: "var(--ink-muted)" }}>{t("set.clipSub")}</p>
               </div>
               <input
                 type="checkbox"
@@ -466,9 +447,9 @@ export function TransferSettingsView({
                   aria-hidden="true"
                 />
                 <div>
-                  <p className="font-semibold">Animasyonsuz / Düşük RAM Modu</p>
+                  <p className="font-semibold">{t("set.lowRamTitle")}</p>
                   <p style={{ color: "var(--ink-muted)" }}>
-                    Tüm geçişleri, bulanıklıkları ve imleç spot ışığını kapatır.
+                    {t("set.lowRamSub")}
                   </p>
                 </div>
               </div>
@@ -488,24 +469,74 @@ export function TransferSettingsView({
           </div>
         </SpotlightCard>
 
-        {/* Theme Presets & Master Password Rotation */}
+        {/* Language, Theme Presets & Master Password Rotation */}
         <div className="space-y-5">
           <SpotlightCard className="p-5 sm:p-6">
             <div className="space-y-3">
               <div className="flex items-center gap-2.5">
-                <Palette className="h-5 w-5" aria-hidden="true" />
-                <h3 className="text-base font-bold">BozkırEdu Tema Paleti</h3>
+                <Globe className="h-5 w-5" aria-hidden="true" />
+                <h3 className="text-base font-bold">{t("set.langTitle")}</h3>
               </div>
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                {THEME_PRESETS.map((t) => {
-                  const active = t.id === themePreset;
+              <div className="grid grid-cols-2 gap-2.5">
+                {(
+                  [
+                    ["tr", "Türkçe", "Varsayılan (TR)"],
+                    ["en", "English", "International (EN)"],
+                  ] as const
+                ).map(([code, title, sub]) => {
+                  const active = locale === code;
                   return (
                     <button
-                      key={t.id}
+                      key={code}
+                      type="button"
+                      onClick={() => setLocale(code)}
+                      className="pressable flex items-center justify-between gap-2 rounded-lg border p-3 text-left"
+                      style={{
+                        borderColor: active
+                          ? "var(--border-strong)"
+                          : "var(--border-hairline)",
+                        backgroundColor: active
+                          ? "var(--surface-elevated)"
+                          : "var(--surface-subtle)",
+                      }}
+                      aria-pressed={active}
+                    >
+                      <div>
+                        <p className="text-xs font-bold">{title}</p>
+                        <p
+                          className="text-[11px]"
+                          style={{ color: "var(--ink-muted)" }}
+                        >
+                          {sub}
+                        </p>
+                      </div>
+                      <span className="font-mono-code text-xs font-bold uppercase">
+                        {code}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </SpotlightCard>
+
+          <SpotlightCard className="p-5 sm:p-6">
+            <div className="space-y-3">
+              <div className="flex items-center gap-2.5">
+                <Palette className="h-5 w-5" aria-hidden="true" />
+                <h3 className="text-base font-bold">{t("set.themeTitle")}</h3>
+              </div>
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                {THEME_PRESETS.map((themeItem) => {
+                  const active = themeItem.id === themePreset;
+                  const loc = localizeTheme(themeItem.id);
+                  return (
+                    <button
+                      key={themeItem.id}
                       type="button"
                       onClick={(e) => {
                         const rect = e.currentTarget.getBoundingClientRect();
-                        onSelectTheme(t.id, {
+                        onSelectTheme(themeItem.id, {
                           x: rect.left + rect.width / 2,
                           y: rect.top + rect.height / 2,
                         });
@@ -522,19 +553,19 @@ export function TransferSettingsView({
                       aria-pressed={active}
                     >
                       <div className="min-w-0">
-                        <p className="text-xs font-bold">{t.name}</p>
+                        <p className="text-xs font-bold">{loc.name}</p>
                         <p
                           className="truncate text-[11px]"
                           style={{ color: "var(--ink-muted)" }}
                         >
-                          {t.description}
+                          {loc.description}
                         </p>
                       </div>
                       <span
                         className="flex shrink-0 items-center gap-1"
                         aria-hidden="true"
                       >
-                        {t.swatches.map((hex, i) => (
+                        {themeItem.swatches.map((hex, i) => (
                           <span
                             key={i}
                             className="h-3.5 w-3.5 rounded-full border"
@@ -561,14 +592,16 @@ export function TransferSettingsView({
               >
                 <div className="flex items-center gap-2.5">
                   <KeyRound className="h-5 w-5" aria-hidden="true" />
-                  <h3 className="text-base font-bold">Ana Parolayı Değiştir</h3>
+                  <h3 className="text-base font-bold">
+                    {t("set.pwChangeTitle")}
+                  </h3>
                 </div>
                 <input
                   type="password"
                   value={oldPw}
                   onChange={(e) => setOldPw(e.target.value)}
-                  placeholder="Mevcut ana parola"
-                  aria-label="Mevcut ana parola"
+                  placeholder={t("set.pwCurrent")}
+                  aria-label={t("set.pwCurrent")}
                   className="field-input font-mono-code"
                 />
                 <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
@@ -576,16 +609,16 @@ export function TransferSettingsView({
                     type="password"
                     value={newPw}
                     onChange={(e) => setNewPw(e.target.value)}
-                    placeholder="Yeni ana parola (en az 10 karakter)"
-                    aria-label="Yeni ana parola"
+                    placeholder={t("set.pwNew")}
+                    aria-label={t("set.pwNew")}
                     className="field-input font-mono-code"
                   />
                   <input
                     type="password"
                     value={confirmNewPw}
                     onChange={(e) => setConfirmNewPw(e.target.value)}
-                    placeholder="Yeni ana parolayı doğrula"
-                    aria-label="Yeni ana parolayı doğrula"
+                    placeholder={t("set.pwConfirm")}
+                    aria-label={t("set.pwConfirm")}
                     className="field-input font-mono-code"
                   />
                 </div>
@@ -609,7 +642,7 @@ export function TransferSettingsView({
                   disabled={changingPw || !oldPw || !newPw}
                   className="pressable btn-ink px-4 py-2 text-xs font-semibold disabled:opacity-50"
                 >
-                  {changingPw ? "Yeniden Şifreleniyor…" : "Anahtar Türet & Güncelle"}
+                  {changingPw ? t("set.pwBtnWorking") : t("set.pwBtnSubmit")}
                 </button>
               </form>
             </SpotlightCard>

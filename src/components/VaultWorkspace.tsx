@@ -24,6 +24,7 @@ import {
   Zap,
   ZapOff,
 } from "lucide-react";
+import { useI18n } from "../lib/i18n";
 import { auditVaultPasswords } from "../lib/passwordTools";
 import type {
   AppPreferences,
@@ -77,6 +78,8 @@ interface VaultWorkspaceProps {
 
 type CategoryFilter = "all" | "favorites" | EntryType;
 
+const ALL_FOLDERS_SENTINEL = "__ALL__";
+
 function formatTimer(sec: number): string {
   const safe = Math.max(0, sec);
   const m = Math.floor(safe / 60);
@@ -112,14 +115,16 @@ export function VaultWorkspace({
   onImportCsvEntries,
   onChangeMasterPassword,
 }: VaultWorkspaceProps) {
+  const { locale, toggleLocale, t } = useI18n();
   const [activeTab, setActiveTab] = useState<WorkspaceTab>("vault");
   const [category, setCategory] = useState<CategoryFilter>("all");
-  const [selectedFolder, setSelectedFolder] = useState<string>("Tümü");
+  const [selectedFolder, setSelectedFolder] = useState<string>(
+    ALL_FOLDERS_SENTINEL
+  );
   const [query, setQuery] = useState("");
   const [revealedIds, setRevealedIds] = useState<Record<string, boolean>>({});
   const [copiedFieldKey, setCopiedFieldKey] = useState<string | null>(null);
 
-  // Modal state
   const [editorOpen, setEditorOpen] = useState(false);
   const [editingEntry, setEditingEntry] = useState<VaultEntry | null>(null);
   const [prefilledPw, setPrefilledPw] = useState<string | undefined>(undefined);
@@ -138,11 +143,14 @@ export function VaultWorkspace({
     for (const e of vault.entries) {
       if (e.folder) set.add(e.folder);
     }
-    return ["Tümü", ...Array.from(set).sort((a, b) => a.localeCompare(b, "tr"))];
-  }, [vault.entries]);
+    return [
+      ALL_FOLDERS_SENTINEL,
+      ...Array.from(set).sort((a, b) => a.localeCompare(b, locale)),
+    ];
+  }, [vault.entries, locale]);
 
   const filteredEntries = useMemo(() => {
-    const q = query.trim().toLocaleLowerCase("tr-TR");
+    const q = query.trim().toLocaleLowerCase(locale);
     return vault.entries.filter((entry) => {
       if (category === "favorites" && !entry.favorite) return false;
       if (
@@ -152,7 +160,10 @@ export function VaultWorkspace({
       ) {
         return false;
       }
-      if (selectedFolder !== "Tümü" && entry.folder !== selectedFolder) {
+      if (
+        selectedFolder !== ALL_FOLDERS_SENTINEL &&
+        entry.folder !== selectedFolder
+      ) {
         return false;
       }
       if (!q) return true;
@@ -169,10 +180,10 @@ export function VaultWorkspace({
       ]
         .filter(Boolean)
         .join(" ")
-        .toLocaleLowerCase("tr-TR");
+        .toLocaleLowerCase(locale);
       return haystack.includes(q);
     });
-  }, [vault.entries, category, selectedFolder, query]);
+  }, [vault.entries, category, selectedFolder, query, locale]);
 
   const toggleReveal = (id: string) => {
     setRevealedIds((prev) => ({ ...prev, [id]: !prev[id] }));
@@ -235,7 +246,7 @@ export function VaultWorkspace({
   return (
     <div className="vault-aperture-enter min-h-dvh pb-20">
       <a href="#workspace-main" className="skip-link">
-        Çalışma alanına atla
+        {t("common.skipToWorkspace")}
       </a>
 
       {/* Demo mode info strip */}
@@ -256,9 +267,8 @@ export function VaultWorkspace({
                 aria-hidden="true"
               />
               <span>
-                <strong>Demo Modu (Yalnızca Bellekte):</strong> Örnek verilerle
-                tüm kasa, canlı 2FA ve sağlık röntgenini inceliyorsun. Değişiklikler
-                diske kaydedilmez.
+                <strong>{t("ws.demoBannerStrong")}</strong>{" "}
+                {t("ws.demoBannerText")}
               </span>
             </span>
             <button
@@ -266,7 +276,7 @@ export function VaultWorkspace({
               onClick={onExitDemoToCreate}
               className="pressable btn-ink px-3 py-1 text-[11px] font-semibold"
             >
-              Kendi Kasanı Kur
+              {t("ws.demoExitBtn")}
             </button>
           </div>
         </div>
@@ -291,7 +301,7 @@ export function VaultWorkspace({
             </span>
           </div>
 
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          <div className="flex shrink-0 items-center gap-1 sm:gap-2">
             <span
               className="font-mono-code hidden items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-[11px] tabular-nums sm:inline-flex"
               style={{
@@ -305,7 +315,7 @@ export function VaultWorkspace({
                     ? "var(--accent-copper)"
                     : "var(--ink-secondary)",
               }}
-              title="Hareketsizlik otomatik kilit sayacı"
+              title={t("ws.autoLockTitle")}
             >
               <Timer className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{formatTimer(autoLockSecondsLeft)}</span>
@@ -313,12 +323,12 @@ export function VaultWorkspace({
 
             <button
               type="button"
-              onClick={() => onLockNow("Manuel kilit")}
-              className="pressable btn-ink inline-flex h-9 items-center gap-1.5 px-3 text-xs font-semibold"
-              title="Belleği temizle ve anında kilitle (Ctrl+L)"
+              onClick={() => onLockNow(t("ws.lockReasonManual"))}
+              className="pressable btn-ink inline-flex h-8 items-center gap-1.5 px-2.5 text-xs font-semibold sm:h-9 sm:px-3"
+              title={t("ws.lockTitle")}
             >
               <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Kilitle</span>
+              <span className="hidden min-[380px]:inline">{t("ws.lockBtn")}</span>
               <span
                 className="font-mono-code hidden rounded px-1 py-0.5 text-[10px] sm:inline"
                 style={{
@@ -332,6 +342,16 @@ export function VaultWorkspace({
 
             <button
               type="button"
+              onClick={toggleLocale}
+              className="pressable btn-subtle font-mono-code flex h-8 items-center justify-center px-2 text-[11px] font-bold uppercase sm:h-9 sm:px-2.5"
+              aria-label={t("common.langSwitchAria")}
+              title={t("common.langSwitchTitle")}
+            >
+              {locale === "tr" ? "EN" : "TR"}
+            </button>
+
+            <button
+              type="button"
               onClick={() => {
                 const next = !preferences.animationsEnabled;
                 onUpdatePreferences({
@@ -339,17 +359,17 @@ export function VaultWorkspace({
                   effectsEnabled: next,
                 });
               }}
-              className="pressable btn-subtle flex h-9 w-9 items-center justify-center"
+              className="pressable btn-subtle flex h-8 w-8 items-center justify-center sm:h-9 sm:w-9"
               aria-pressed={!preferences.animationsEnabled}
               aria-label={
                 preferences.animationsEnabled
-                  ? "Animasyonsuz düşük RAM modunu aç"
-                  : "Animasyonları aç"
+                  ? t("common.lowRamEnableTitle")
+                  : t("common.lowRamDisableTitle")
               }
               title={
                 preferences.animationsEnabled
-                  ? "Animasyonsuz / Düşük RAM modu"
-                  : "Animasyonları etkinleştir"
+                  ? t("common.lowRamEnableTitle")
+                  : t("common.lowRamDisableTitle")
               }
             >
               {preferences.animationsEnabled ? (
@@ -362,9 +382,9 @@ export function VaultWorkspace({
             <button
               type="button"
               onClick={onToggleTheme}
-              className="pressable btn-subtle flex h-9 w-9 items-center justify-center"
-              aria-label="Tema değiştir"
-              title="Tema değiştir"
+              className="pressable btn-subtle flex h-8 w-8 items-center justify-center sm:h-9 sm:w-9"
+              aria-label={t("common.themeToggleAria")}
+              title={t("common.themeToggleTitle")}
             >
               <Contrast className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -378,41 +398,41 @@ export function VaultWorkspace({
         >
           <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2 sm:px-6">
             <SlidingPillTabs<WorkspaceTab>
-              ariaLabel="Kasa araç sekmeleri"
+              ariaLabel={t("ws.toolsAria")}
               value={activeTab}
               onChange={setActiveTab}
               items={[
                 {
                   id: "vault",
-                  label: "Kasa",
+                  label: t("ws.tabVault"),
                   badge: vault.entries.length,
                   icon: <Shield className="h-3.5 w-3.5" />,
                 },
                 {
                   id: "totp",
-                  label: "Canlı 2FA",
+                  label: t("ws.tabTotp"),
                   badge: totpCount,
                   icon: <Timer className="h-3.5 w-3.5" />,
                 },
                 {
                   id: "health",
-                  label: "Sağlık Röntgeni",
+                  label: t("ws.tabHealth"),
                   badge: `${healthReport.score}/100`,
                   icon: <Activity className="h-3.5 w-3.5" />,
                 },
                 {
                   id: "generator",
-                  label: "Parola Üretici",
+                  label: t("ws.tabGenerator"),
                   icon: <KeyRound className="h-3.5 w-3.5" />,
                 },
                 {
                   id: "files",
-                  label: "Dosya Şifreleyici",
+                  label: t("ws.tabFiles"),
                   icon: <FileLock2 className="h-3.5 w-3.5" />,
                 },
                 {
                   id: "transfer",
-                  label: "Aktarım & Ayarlar",
+                  label: t("ws.tabTransfer"),
                   icon: <Settings2 className="h-3.5 w-3.5" />,
                 },
               ]}
@@ -421,10 +441,7 @@ export function VaultWorkspace({
         </div>
       </header>
 
-      <main
-        id="workspace-main"
-        className="mx-auto max-w-6xl px-4 pt-6 sm:px-6"
-      >
+      <main id="workspace-main" className="mx-auto max-w-6xl px-4 pt-6 sm:px-6">
         {activeTab === "vault" && (
           <section className="space-y-5" aria-labelledby="vault-list-heading">
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -433,13 +450,10 @@ export function VaultWorkspace({
                   id="vault-list-heading"
                   className="text-2xl font-bold tracking-tight"
                 >
-                  Şifreli Kayıtlar
+                  {t("ws.entriesHeading")}
                 </h1>
-                <p
-                  className="text-xs"
-                  style={{ color: "var(--ink-muted)" }}
-                >
-                  Anlık bellek içi arama · Tüm alanlar AES-256-GCM korumalı
+                <p className="text-xs" style={{ color: "var(--ink-muted)" }}>
+                  {t("ws.entriesSub")}
                 </p>
               </div>
 
@@ -449,7 +463,7 @@ export function VaultWorkspace({
                 className="pressable btn-ink inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold sm:text-sm"
               >
                 <Plus className="h-4 w-4" aria-hidden="true" />
-                <span>Yeni Kayıt</span>
+                <span>{t("ws.newEntryBtn")}</span>
               </button>
             </div>
 
@@ -465,28 +479,32 @@ export function VaultWorkspace({
                   type="search"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Başlık, kullanıcı, etiket veya not ara…"
-                  aria-label="Kasa kayıtlarında ara"
+                  placeholder={t("ws.searchPlaceholder")}
+                  aria-label={t("ws.searchAria")}
                   className="field-input pl-9"
                 />
               </div>
 
               <SlidingPillTabs<CategoryFilter>
-                ariaLabel="Kayıt kategorisi filtresi"
+                ariaLabel={t("ws.catAria")}
                 size="sm"
                 value={category}
                 onChange={setCategory}
                 items={[
-                  { id: "all", label: "Tümü", badge: vault.entries.length },
+                  {
+                    id: "all",
+                    label: t("ws.catAll"),
+                    badge: vault.entries.length,
+                  },
                   {
                     id: "favorites",
-                    label: "Favoriler",
+                    label: t("ws.catFavorites"),
                     badge: vault.entries.filter((e) => e.favorite).length,
                   },
-                  { id: "login", label: "Giriş" },
-                  { id: "note", label: "Notlar" },
-                  { id: "card", label: "Kart / IBAN" },
-                  { id: "wifi", label: "Wi-Fi / SSH" },
+                  { id: "login", label: t("ws.catLogin") },
+                  { id: "note", label: t("ws.catNote") },
+                  { id: "card", label: t("ws.catCard") },
+                  { id: "wifi", label: t("ws.catWifi") },
                 ]}
               />
             </div>
@@ -496,10 +514,12 @@ export function VaultWorkspace({
               <div
                 className="flex flex-wrap items-center gap-1.5"
                 role="group"
-                aria-label="Klasör filtresi"
+                aria-label={t("ws.folderAria")}
               >
                 {folders.map((folder) => {
                   const active = selectedFolder === folder;
+                  const label =
+                    folder === ALL_FOLDERS_SENTINEL ? t("common.all") : folder;
                   return (
                     <button
                       key={folder}
@@ -510,7 +530,7 @@ export function VaultWorkspace({
                         active ? "btn-ink" : "btn-subtle"
                       }`}
                     >
-                      {folder}
+                      {label}
                     </button>
                   );
                 })}
@@ -530,16 +550,16 @@ export function VaultWorkspace({
                 />
                 <h2 className="text-base font-semibold">
                   {vault.entries.length === 0
-                    ? "Kasan henüz boş"
-                    : "Aramana uyan kayıt bulunamadı"}
+                    ? t("ws.emptyVaultTitle")
+                    : t("ws.emptySearchTitle")}
                 </h2>
                 <p
                   className="max-w-md text-xs leading-relaxed"
                   style={{ color: "var(--ink-secondary)" }}
                 >
                   {vault.entries.length === 0
-                    ? "İlk giriş hesabını, güvenli notunu, kart/IBAN bilgisini veya Wi-Fi/SSH anahtarını ekleyebilir ya da Chrome/Bitwarden CSV aktarabilirsin."
-                    : "Filtreleri sıfırlamayı veya farklı bir anahtar kelime denemeyi seçebilirsin."}
+                    ? t("ws.emptyVaultSub")
+                    : t("ws.emptySearchSub")}
                 </p>
                 {vault.entries.length === 0 && (
                   <button
@@ -548,7 +568,7 @@ export function VaultWorkspace({
                     className="pressable btn-ink mt-1 inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold"
                   >
                     <Plus className="h-4 w-4" aria-hidden="true" />
-                    <span>İlk Kaydı Ekle</span>
+                    <span>{t("ws.firstEntryBtn")}</span>
                   </button>
                 )}
               </div>
@@ -557,7 +577,10 @@ export function VaultWorkspace({
                 {filteredEntries.map((entry) => {
                   const revealed = Boolean(revealedIds[entry.id]);
                   const primarySecret =
-                    entry.password || entry.cardNumber || entry.iban || entry.sshKey;
+                    entry.password ||
+                    entry.cardNumber ||
+                    entry.iban ||
+                    entry.sshKey;
 
                   return (
                     <SpotlightCard key={entry.id} interactive className="p-5">
@@ -611,8 +634,8 @@ export function VaultWorkspace({
                             className="pressable btn-subtle flex h-8 w-8 items-center justify-center"
                             aria-label={
                               entry.favorite
-                                ? `${entry.title} favorilerden çıkar`
-                                : `${entry.title} favorilere ekle`
+                                ? t("ws.favRemoveAria", { title: entry.title })
+                                : t("ws.favAddAria", { title: entry.title })
                             }
                             aria-pressed={entry.favorite}
                           >
@@ -625,14 +648,15 @@ export function VaultWorkspace({
                             type="button"
                             onClick={() => openEditById(entry.id)}
                             className="pressable btn-subtle flex h-8 w-8 items-center justify-center"
-                            aria-label={`${entry.title} kaydını düzenle`}
+                            aria-label={t("ws.editEntryAria", {
+                              title: entry.title,
+                            })}
                           >
                             <Pencil className="h-3.5 w-3.5" />
                           </button>
                         </div>
                       </div>
 
-                      {/* Secret / Scramble Reveal Box */}
                       {primarySecret && (
                         <div
                           className="mt-4 flex items-center justify-between gap-2 rounded-lg border px-3 py-2.5"
@@ -656,8 +680,12 @@ export function VaultWorkspace({
                               onClick={() => toggleReveal(entry.id)}
                               aria-label={
                                 revealed
-                                  ? `${entry.title} gizli bilgisini gizle`
-                                  : `${entry.title} gizli bilgisini göster`
+                                  ? t("ws.secretHideAria", {
+                                      title: entry.title,
+                                    })
+                                  : t("ws.secretShowAria", {
+                                      title: entry.title,
+                                    })
                               }
                             />
                             <IconMorphButton
@@ -668,16 +696,19 @@ export function VaultWorkspace({
                                 handleCopyField(
                                   `${entry.id}:secret`,
                                   primarySecret,
-                                  `${entry.title} parolası`
+                                  t("ws.secretCopyLabel", {
+                                    title: entry.title,
+                                  })
                                 )
                               }
-                              aria-label={`${entry.title} parolasını kopyala`}
+                              aria-label={t("ws.secretCopyAria", {
+                                title: entry.title,
+                              })}
                             />
                           </div>
                         </div>
                       )}
 
-                      {/* Extra quick-copy rows for card IBAN / username / note preview */}
                       {entry.type === "note" && entry.notes && (
                         <div
                           className="mt-3 rounded-lg border p-3 text-xs leading-relaxed"
@@ -688,30 +719,28 @@ export function VaultWorkspace({
                           }}
                         >
                           <pre className="font-mono-code m-0 max-h-28 overflow-y-auto whitespace-pre-wrap break-words">
-                            {revealed
-                              ? entry.notes
-                              : "Şifreli not içeriği gizli — görüntülemek için Göster düğmesine bas."}
+                            {revealed ? entry.notes : t("ws.noteHidden")}
                           </pre>
                           <div className="mt-2 flex items-center justify-end gap-1.5">
                             <IconMorphButton
                               active={revealed}
                               idleIcon={<Eye className="h-3.5 w-3.5" />}
                               activeIcon={<EyeOff className="h-3.5 w-3.5" />}
-                              label="Göster"
-                              activeLabel="Gizle"
+                              label={t("common.show")}
+                              activeLabel={t("common.hide")}
                               onClick={() => toggleReveal(entry.id)}
                             />
                             <IconMorphButton
                               active={copiedFieldKey === `${entry.id}:note`}
                               idleIcon={<Copy className="h-3.5 w-3.5" />}
                               activeIcon={<Check className="h-3.5 w-3.5" />}
-                              label="Kopyala"
-                              activeLabel="Kopyalandı"
+                              label={t("common.copy")}
+                              activeLabel={t("common.copied")}
                               onClick={() =>
                                 handleCopyField(
                                   `${entry.id}:note`,
                                   entry.notes ?? "",
-                                  `${entry.title} notu`
+                                  t("ws.noteCopyLabel", { title: entry.title })
                                 )
                               }
                             />
@@ -732,19 +761,18 @@ export function VaultWorkspace({
                             idleIcon={<Copy className="h-3.5 w-3.5" />}
                             activeIcon={<Check className="h-3.5 w-3.5" />}
                             label="IBAN"
-                            activeLabel="Kopyalandı"
+                            activeLabel={t("common.copied")}
                             onClick={() =>
                               handleCopyField(
                                 `${entry.id}:iban`,
                                 entry.iban ?? "",
-                                `${entry.title} IBAN`
+                                t("ws.ibanCopyLabel", { title: entry.title })
                               )
                             }
                           />
                         </div>
                       )}
 
-                      {/* Footer metadata & tags */}
                       <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 text-[11px]">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span
@@ -774,15 +802,15 @@ export function VaultWorkspace({
                               handleCopyField(
                                 `${entry.id}:user`,
                                 entry.username ?? "",
-                                `${entry.title} kullanıcı adı`
+                                t("ws.userCopyLabel", { title: entry.title })
                               )
                             }
                             className="font-mono-code underline-offset-4 hover:underline"
                             style={{ color: "var(--ink-muted)" }}
                           >
                             {copiedFieldKey === `${entry.id}:user`
-                              ? "Kullanıcı kopyalandı"
-                              : "Kullanıcıyı kopyala"}
+                              ? t("ws.copiedUsername")
+                              : t("ws.copyUsername")}
                           </button>
                         )}
                       </div>
@@ -804,10 +832,7 @@ export function VaultWorkspace({
         )}
 
         {activeTab === "health" && (
-          <HealthXRayView
-            entries={vault.entries}
-            onEditEntry={openEditById}
-          />
+          <HealthXRayView entries={vault.entries} onEditEntry={openEditById} />
         )}
 
         {activeTab === "generator" && (

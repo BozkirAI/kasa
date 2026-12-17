@@ -23,6 +23,11 @@
     tc.content = meta.bg;
     document.head.appendChild(tc);
 
+    var savedLang = localStorage.getItem("bozkiredu-kasa-locale");
+    if (savedLang === "en" || savedLang === "tr") {
+      root.lang = savedLang;
+    }
+
     var rawPrefs = localStorage.getItem("bozkiredu-kasa-prefs-v1");
     if (rawPrefs) {
       var prefs = JSON.parse(rawPrefs);

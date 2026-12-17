@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import "@fontsource-variable/plus-jakarta-sans";
 import "@fontsource-variable/jetbrains-mono";
 import "./index.css";
+import { I18nProvider } from "./lib/i18n";
 import App from "./App";
 
 // Register offline PWA Service Worker cleanly in production
@@ -20,6 +21,8 @@ if (
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <App />
+    <I18nProvider>
+      <App />
+    </I18nProvider>
   </StrictMode>
 );

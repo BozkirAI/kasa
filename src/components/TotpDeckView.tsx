@@ -5,6 +5,7 @@ import {
   parseTotpInput,
   type TotpResult,
 } from "../crypto/totp";
+import { useI18n } from "../lib/i18n";
 import type { VaultEntry } from "../types/vault";
 import { IconMorphButton } from "./ui/IconMorphButton";
 import { SpotlightCard } from "./ui/SpotlightCard";
@@ -33,6 +34,7 @@ export function TotpDeckView({
   onCopySecret,
   onAddTotpEntry,
 }: TotpDeckViewProps) {
+  const { t } = useI18n();
   const totpEntries = useMemo(
     () =>
       entries.filter(
@@ -46,14 +48,12 @@ export function TotpDeckView({
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [showAddForm, setShowAddForm] = useState(false);
 
-  // Quick-add form state
   const [rawInput, setRawInput] = useState("");
   const [customTitle, setCustomTitle] = useState("");
   const [addError, setAddError] = useState<string | null>(null);
 
   const rafRef = useRef<number | null>(null);
 
-  // 60 FPS smooth wall-clock animation loop (falls back to 250ms interval if animations off)
   useEffect(() => {
     const reduced =
       typeof window !== "undefined" &&
@@ -74,7 +74,6 @@ export function TotpDeckView({
     };
   }, [animationsEnabled]);
 
-  // Recompute HMAC-SHA1/256/512 codes only when the 30s counter window rolls over or entries change
   const epochBucket = Math.floor(nowMs / 1000);
   const counterKey = useMemo(() => {
     return totpEntries
@@ -113,7 +112,7 @@ export function TotpDeckView({
   }, [counterKey, totpEntries]);
 
   const handleCopy = (entry: VaultEntry, code: string) => {
-    onCopySecret(code, `${entry.title} 2FA kodu`);
+    onCopySecret(code, t("totp.copyLabel", { title: entry.title }));
     setCopiedId(entry.id);
     window.setTimeout(() => {
       setCopiedId((prev) => (prev === entry.id ? null : prev));
@@ -125,7 +124,10 @@ export function TotpDeckView({
     try {
       const parsed = parseTotpInput(rawInput);
       const title =
-        customTitle.trim() || parsed.issuer || parsed.label || "Yeni 2FA Hesabı";
+        customTitle.trim() ||
+        parsed.issuer ||
+        parsed.label ||
+        t("totp.defaultTitle");
       onAddTotpEntry({
         title,
         issuer: parsed.issuer,
@@ -139,10 +141,8 @@ export function TotpDeckView({
       setCustomTitle("");
       setAddError(null);
       setShowAddForm(false);
-    } catch (err) {
-      setAddError(
-        err instanceof Error ? err.message : "Geçerli bir Base32 veya otpauth:// URI gir."
-      );
+    } catch {
+      setAddError(t("totp.errInvalid"));
     }
   };
 
@@ -158,18 +158,16 @@ export function TotpDeckView({
               color: "var(--ink-secondary)",
             }}
           >
-            RFC 6238 · HMAC-SHA1 · 30 sn Pencere
+            {t("totp.badge")}
           </span>
           <h2 id="totp-deck-heading" className="text-2xl font-bold tracking-tight">
-            Canlı 2FA (TOTP) Doğrulayıcı
+            {t("totp.heading")}
           </h2>
           <p
             className="prose-measure text-sm"
             style={{ color: "var(--ink-secondary)" }}
           >
-            Tüm tek kullanımlık 6 haneli doğrulama kodları cihazının yerel
-            saatiyle Web Crypto HMAC üzerinden hesaplanır; internet bağlantısı
-            gerekmez.
+            {t("totp.sub")}
           </p>
         </div>
 
@@ -180,7 +178,7 @@ export function TotpDeckView({
           aria-expanded={showAddForm}
         >
           <Plus className="h-4 w-4" aria-hidden="true" />
-          <span>2FA Anahtarı Ekle</span>
+          <span>{t("totp.addBtn")}</span>
         </button>
       </div>
 
@@ -197,7 +195,7 @@ export function TotpDeckView({
                 className="mb-1.5 block text-xs font-medium"
                 style={{ color: "var(--ink-secondary)" }}
               >
-                otpauth:// URI veya Base32 Gizli Anahtar *
+                {t("totp.inputLabel")}
               </label>
               <input
                 id="totp-raw-input"
@@ -207,7 +205,7 @@ export function TotpDeckView({
                   setRawInput(e.target.value);
                   if (addError) setAddError(null);
                 }}
-                placeholder="Örn. JBSWY3DPEHPK3PXP veya otpauth://totp/..."
+                placeholder={t("totp.inputPlaceholder")}
                 className="field-input font-mono-code"
               />
             </div>
@@ -217,14 +215,14 @@ export function TotpDeckView({
                 className="mb-1.5 block text-xs font-medium"
                 style={{ color: "var(--ink-secondary)" }}
               >
-                Hesap Başlığı (isteğe bağlı)
+                {t("totp.titleLabel")}
               </label>
               <input
                 id="totp-title-input"
                 type="text"
                 value={customTitle}
                 onChange={(e) => setCustomTitle(e.target.value)}
-                placeholder="Örn. GitHub · Kişisel"
+                placeholder={t("totp.titlePlaceholder")}
                 className="field-input"
               />
             </div>
@@ -250,13 +248,13 @@ export function TotpDeckView({
               onClick={() => setShowAddForm(false)}
               className="pressable btn-subtle px-3 py-1.5 text-xs font-semibold"
             >
-              Vazgeç
+              {t("common.cancel")}
             </button>
             <button
               type="submit"
               className="pressable btn-ink px-4 py-1.5 text-xs font-semibold"
             >
-              Kasaya Ekle
+              {t("totp.addSubmit")}
             </button>
           </div>
         </form>
@@ -272,13 +270,12 @@ export function TotpDeckView({
             style={{ color: "var(--ink-muted)" }}
             aria-hidden="true"
           />
-          <h3 className="text-base font-semibold">Henüz 2FA anahtarı yok</h3>
+          <h3 className="text-base font-semibold">{t("totp.emptyTitle")}</h3>
           <p
             className="max-w-md text-xs leading-relaxed"
             style={{ color: "var(--ink-secondary)" }}
           >
-            Bir giriş hesabına TOTP anahtarı ekleyebilir veya yukarıdaki düğmeyle
-            doğrudan <code>otpauth://</code> URI / Base32 anahtarı girebilirsin.
+            {t("totp.emptySub")}
           </p>
         </div>
       ) : (
@@ -321,10 +318,11 @@ export function TotpDeckView({
                     )}
                   </div>
 
-                  {/* 60 FPS Circular SVG Countdown Ring */}
                   <div
                     className="relative flex h-14 w-14 shrink-0 items-center justify-center"
-                    aria-label={`${remainingSec} saniye kaldı`}
+                    aria-label={t("totp.secondsLeftAria", {
+                      sec: remainingSec,
+                    })}
                   >
                     <svg
                       viewBox="0 0 56 56"
@@ -370,7 +368,6 @@ export function TotpDeckView({
                   </div>
                 </div>
 
-                {/* Odometer 6-digit readout */}
                 <div
                   className="mt-5 flex items-center justify-between gap-3 rounded-xl border px-4 py-3"
                   style={{
@@ -408,11 +405,11 @@ export function TotpDeckView({
                     active={isCopied}
                     idleIcon={<Copy className="h-3.5 w-3.5" />}
                     activeIcon={<Check className="h-3.5 w-3.5" />}
-                    label="Kopyala"
-                    activeLabel="Kopyalandı"
+                    label={t("common.copy")}
+                    activeLabel={t("common.copied")}
                     variant={isCopied ? "ink" : "subtle"}
                     onClick={() => handleCopy(entry, code)}
-                    aria-label={`${entry.title} 2FA kodunu kopyala`}
+                    aria-label={t("totp.copyAria", { title: entry.title })}
                   />
                 </div>
 
@@ -427,14 +424,14 @@ export function TotpDeckView({
                   >
                     <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
                     {isWarning
-                      ? "Kod yenilenmek üzere (son 5 sn)"
+                      ? t("totp.expiringSoon")
                       : `${entry.totpAlgorithm ?? "SHA-1"} · ${period}s`}
                   </span>
                   <span
                     className="font-mono-code tabular-nums"
                     style={{ color: "var(--ink-muted)" }}
                   >
-                    {digits.length} hane
+                    {t("totp.digits", { n: digits.length })}
                   </span>
                 </div>
               </SpotlightCard>

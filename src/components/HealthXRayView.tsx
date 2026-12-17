@@ -7,6 +7,7 @@ import {
   ShieldCheck,
   ShieldX,
 } from "lucide-react";
+import { useI18n } from "../lib/i18n";
 import { auditVaultPasswords } from "../lib/passwordTools";
 import type { VaultEntry } from "../types/vault";
 import { SlidingPillTabs } from "./ui/SlidingPillTabs";
@@ -23,11 +24,11 @@ const SCORE_RADIUS = 58;
 const SCORE_CIRCUMFERENCE = 2 * Math.PI * SCORE_RADIUS;
 
 export function HealthXRayView({ entries, onEditEntry }: HealthXRayViewProps) {
+  const { t, localizeStrength } = useI18n();
   const report = useMemo(() => auditVaultPasswords(entries), [entries]);
   const [filter, setFilter] = useState<AuditFilter>("all");
   const [animatedScore, setAnimatedScore] = useState(0);
 
-  // Trigger spring fill on mount / report score change
   useEffect(() => {
     const raf = requestAnimationFrame(() => {
       setAnimatedScore(report.score);
@@ -67,20 +68,19 @@ export function HealthXRayView({ entries, onEditEntry }: HealthXRayViewProps) {
             color: "var(--ink-secondary)",
           }}
         >
-          Yerel Entropi Denetimi · %100 Bellek İçi
+          {t("health.badge")}
         </span>
         <h2
           id="health-xray-heading"
           className="text-2xl font-bold tracking-tight"
         >
-          Parola Sağlık Röntgeni
+          {t("health.heading")}
         </h2>
         <p
           className="prose-measure text-sm"
           style={{ color: "var(--ink-secondary)" }}
         >
-          Kasandaki tüm giriş ve ağ parolaları bit entropisi, tekrar kullanımı
-          ve 180 gün üzeri eskime kriterlerine göre cihaz içinde taranır.
+          {t("health.sub")}
         </p>
       </div>
 
@@ -128,7 +128,7 @@ export function HealthXRayView({ entries, onEditEntry }: HealthXRayViewProps) {
                   className="font-mono-code text-[10px] font-semibold uppercase"
                   style={{ color: "var(--ink-muted)" }}
                 >
-                  / 100 Skor
+                  {t("health.scoreUnit")}
                 </span>
               </div>
             </div>
@@ -136,30 +136,25 @@ export function HealthXRayView({ entries, onEditEntry }: HealthXRayViewProps) {
             <div className="space-y-2 text-center sm:text-left">
               <h3 className="text-base font-bold tracking-tight">
                 {report.score >= 85
-                  ? "Kasa Sağlığı Yüksek"
+                  ? t("health.statusGood")
                   : report.score >= 60
-                    ? "İyileştirilecek Parolalar Var"
-                    : "Kritik Parola Riskleri Bulundu"}
+                    ? t("health.statusMedium")
+                    : t("health.statusBad")}
               </h3>
               <p
                 className="text-xs leading-relaxed"
                 style={{ color: "var(--ink-secondary)" }}
               >
-                Toplam{" "}
-                <strong className="font-mono-code tabular-nums">
-                  {report.totalChecked}
-                </strong>{" "}
-                parola tarandı. Ortalama entropi{" "}
-                <strong className="font-mono-code tabular-nums">
-                  {report.averageEntropyBits} bit
-                </strong>
-                .
+                {t("health.summary", {
+                  count: report.totalChecked,
+                  bits: report.averageEntropyBits,
+                })}
               </p>
               <p
                 className="font-mono-code text-[11px]"
                 style={{ color: "var(--ink-muted)" }}
               >
-                Hedef: ≥ 68 bit benzersiz parola
+                {t("health.target")}
               </p>
             </div>
           </div>
@@ -172,7 +167,7 @@ export function HealthXRayView({ entries, onEditEntry }: HealthXRayViewProps) {
                 className="text-xs font-medium"
                 style={{ color: "var(--ink-secondary)" }}
               >
-                Zayıf
+                {t("health.cardWeak")}
               </span>
               <ShieldX
                 className="h-4 w-4"
@@ -189,7 +184,7 @@ export function HealthXRayView({ entries, onEditEntry }: HealthXRayViewProps) {
               {report.weakCount}
             </p>
             <p className="mt-1 text-[11px]" style={{ color: "var(--ink-muted)" }}>
-              &lt; 50 bit entropi
+              {t("health.cardWeakSub")}
             </p>
           </SpotlightCard>
 
@@ -199,7 +194,7 @@ export function HealthXRayView({ entries, onEditEntry }: HealthXRayViewProps) {
                 className="text-xs font-medium"
                 style={{ color: "var(--ink-secondary)" }}
               >
-                Tekrarlanan
+                {t("health.cardReused")}
               </span>
               <CopyCheck
                 className="h-4 w-4"
@@ -216,7 +211,7 @@ export function HealthXRayView({ entries, onEditEntry }: HealthXRayViewProps) {
               {report.reusedCount}
             </p>
             <p className="mt-1 text-[11px]" style={{ color: "var(--ink-muted)" }}>
-              Ortak parola
+              {t("health.cardReusedSub")}
             </p>
           </SpotlightCard>
 
@@ -226,7 +221,7 @@ export function HealthXRayView({ entries, onEditEntry }: HealthXRayViewProps) {
                 className="text-xs font-medium"
                 style={{ color: "var(--ink-secondary)" }}
               >
-                Eski
+                {t("health.cardOld")}
               </span>
               <Clock
                 className="h-4 w-4"
@@ -243,7 +238,7 @@ export function HealthXRayView({ entries, onEditEntry }: HealthXRayViewProps) {
               {report.oldCount}
             </p>
             <p className="mt-1 text-[11px]" style={{ color: "var(--ink-muted)" }}>
-              180+ gün önce
+              {t("health.cardOldSub")}
             </p>
           </SpotlightCard>
 
@@ -253,7 +248,7 @@ export function HealthXRayView({ entries, onEditEntry }: HealthXRayViewProps) {
                 className="text-xs font-medium"
                 style={{ color: "var(--ink-secondary)" }}
               >
-                Güçlü
+                {t("health.cardStrong")}
               </span>
               <ShieldCheck
                 className="h-4 w-4"
@@ -265,7 +260,7 @@ export function HealthXRayView({ entries, onEditEntry }: HealthXRayViewProps) {
               {report.strongCount}
             </p>
             <p className="mt-1 text-[11px]" style={{ color: "var(--ink-muted)" }}>
-              Benzersiz &amp; taze
+              {t("health.cardStrongSub")}
             </p>
           </SpotlightCard>
         </div>
@@ -274,28 +269,47 @@ export function HealthXRayView({ entries, onEditEntry }: HealthXRayViewProps) {
       {/* Filter Tabs */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <SlidingPillTabs<AuditFilter>
-          ariaLabel="Parola sağlık filtresi"
+          ariaLabel={t("health.filterAria")}
           size="sm"
           value={filter}
           onChange={setFilter}
           items={[
-            { id: "all", label: "Tümü", badge: report.totalChecked },
-            { id: "weak", label: "Zayıf", badge: report.weakCount },
-            { id: "reused", label: "Tekrar", badge: report.reusedCount },
-            { id: "old", label: "Eski", badge: report.oldCount },
-            { id: "strong", label: "Güçlü", badge: report.strongCount },
+            {
+              id: "all",
+              label: t("health.filterAll"),
+              badge: report.totalChecked,
+            },
+            {
+              id: "weak",
+              label: t("health.filterWeak"),
+              badge: report.weakCount,
+            },
+            {
+              id: "reused",
+              label: t("health.filterReused"),
+              badge: report.reusedCount,
+            },
+            {
+              id: "old",
+              label: t("health.filterOld"),
+              badge: report.oldCount,
+            },
+            {
+              id: "strong",
+              label: t("health.filterStrong"),
+              badge: report.strongCount,
+            },
           ]}
         />
       </div>
 
-      {/* Findings List */}
       {filteredItems.length === 0 ? (
         <div
           role="status"
           className="panel-frame p-8 text-center text-sm"
           style={{ color: "var(--ink-secondary)" }}
         >
-          Bu filtrede gösterilecek kayıt bulunmuyor.
+          {t("health.empty")}
         </div>
       ) : (
         <ul role="list" className="space-y-2.5">
@@ -319,7 +333,8 @@ export function HealthXRayView({ entries, onEditEntry }: HealthXRayViewProps) {
                             : "var(--ink-secondary)",
                         }}
                       >
-                        {item.entropyBits} bit · {item.strengthLabel}
+                        {item.entropyBits} bit ·{" "}
+                        {localizeStrength(item.strengthLabel)}
                       </span>
                     </div>
 
@@ -341,8 +356,11 @@ export function HealthXRayView({ entries, onEditEntry }: HealthXRayViewProps) {
                             color: "var(--accent-danger)",
                           }}
                         >
-                          <AlertTriangle className="h-3 w-3" aria-hidden="true" />
-                          Zayıf entropi
+                          <AlertTriangle
+                            className="h-3 w-3"
+                            aria-hidden="true"
+                          />
+                          {t("health.tagWeak")}
                         </span>
                       )}
                       {item.isReused && (
@@ -354,7 +372,9 @@ export function HealthXRayView({ entries, onEditEntry }: HealthXRayViewProps) {
                           }}
                         >
                           <CopyCheck className="h-3 w-3" aria-hidden="true" />
-                          {item.reuseGroupCount} hesapta aynı parola
+                          {t("health.tagReused", {
+                            count: item.reuseGroupCount,
+                          })}
                         </span>
                       )}
                       {item.isOld && (
@@ -366,7 +386,7 @@ export function HealthXRayView({ entries, onEditEntry }: HealthXRayViewProps) {
                           }}
                         >
                           <Clock className="h-3 w-3" aria-hidden="true" />
-                          {item.ageDays} günlük parola
+                          {t("health.tagOld", { days: item.ageDays })}
                         </span>
                       )}
                       {!item.isWeak && !item.isReused && !item.isOld && (
@@ -377,8 +397,11 @@ export function HealthXRayView({ entries, onEditEntry }: HealthXRayViewProps) {
                             color: "var(--accent-safe)",
                           }}
                         >
-                          <ShieldCheck className="h-3 w-3" aria-hidden="true" />
-                          Risk saptanmadı
+                          <ShieldCheck
+                            className="h-3 w-3"
+                            aria-hidden="true"
+                          />
+                          {t("health.tagSafe")}
                         </span>
                       )}
                     </div>
@@ -390,7 +413,7 @@ export function HealthXRayView({ entries, onEditEntry }: HealthXRayViewProps) {
                     className="pressable btn-subtle inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold"
                   >
                     <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Düzenle / Yenile</span>
+                    <span>{t("health.editBtn")}</span>
                   </button>
                 </div>
               </SpotlightCard>

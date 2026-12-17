@@ -1,4 +1,5 @@
 import { Check, ClipboardCheck, Trash2 } from "lucide-react";
+import { useI18n } from "../../lib/i18n";
 
 export interface ClipboardBannerState {
   status: "counting" | "cleared" | "copied_no_timer";
@@ -18,6 +19,7 @@ export function ClipboardTimerBar({
   onClearNow,
   onDismiss,
 }: ClipboardTimerBarProps) {
+  const { t } = useI18n();
   if (!state) return null;
 
   const progress =
@@ -57,18 +59,18 @@ export function ClipboardTimerBar({
           <div className="min-w-0">
             <p className="truncate text-xs font-semibold">
               {isCleared
-                ? "Pano Temizlendi"
-                : `${state.label} panoya kopyalandı`}
+                ? t("clip.clearedTitle")
+                : t("clip.copiedTitle", { label: state.label })}
             </p>
             <p
               className="font-mono-code text-[11px] tabular-nums"
               style={{ color: "var(--ink-muted)" }}
             >
               {isCleared
-                ? "Gizli veri panodan silindi"
+                ? t("clip.clearedSub")
                 : state.status === "counting"
-                  ? `${secondsLeft} sn içinde otomatik temizlenecek`
-                  : "Otomatik temizleme kapalı"}
+                  ? t("clip.countingSub", { sec: secondsLeft })
+                  : t("clip.timerOffSub")}
             </p>
           </div>
         </div>
@@ -78,10 +80,10 @@ export function ClipboardTimerBar({
             type="button"
             onClick={onClearNow}
             className="pressable btn-subtle inline-flex shrink-0 items-center gap-1 px-2.5 py-1.5 text-[11px] font-semibold"
-            aria-label="Panoyu hemen temizle"
+            aria-label={t("clip.clearNowAria")}
           >
             <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Temizle</span>
+            <span>{t("clip.clearNowBtn")}</span>
           </button>
         ) : (
           <button
@@ -89,12 +91,11 @@ export function ClipboardTimerBar({
             onClick={onDismiss}
             className="pressable btn-subtle shrink-0 px-2.5 py-1 text-[11px] font-semibold"
           >
-            Tamam
+            {t("common.ok")}
           </button>
         )}
       </div>
 
-      {/* Slim GPU scaleX countdown melt bar */}
       {state.status === "counting" && (
         <div
           className="mt-3 h-1 w-full overflow-hidden rounded-full"

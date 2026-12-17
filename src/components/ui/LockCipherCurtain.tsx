@@ -1,4 +1,5 @@
 import { Lock } from "lucide-react";
+import { useI18n } from "../../lib/i18n";
 
 interface LockCipherCurtainProps {
   visible: boolean;
@@ -14,6 +15,7 @@ const CIPHER_LINES = [
 ];
 
 export function LockCipherCurtain({ visible, reason }: LockCipherCurtainProps) {
+  const { t } = useI18n();
   if (!visible) return null;
 
   return (
@@ -48,12 +50,12 @@ export function LockCipherCurtain({ visible, reason }: LockCipherCurtainProps) {
         >
           <Lock className="h-7 w-7" strokeWidth={2.2} />
         </div>
-        <p className="text-lg font-bold tracking-tight">Kasa Kilitlendi</p>
+        <p className="text-lg font-bold tracking-tight">{t("curtain.title")}</p>
         <p
           className="font-mono-code text-xs"
           style={{ color: "var(--ink-secondary)" }}
         >
-          {reason} · Bellek temizlendi
+          {t("curtain.sub", { reason })}
         </p>
       </div>
     </div>

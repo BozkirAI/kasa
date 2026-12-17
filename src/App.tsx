@@ -14,6 +14,7 @@ import {
 } from "./components/ui/ClipboardTimerBar";
 import { LockCipherCurtain } from "./components/ui/LockCipherCurtain";
 import { createDemoVaultData } from "./lib/demoVault";
+import { useI18n } from "./lib/i18n";
 import { useTheme } from "./lib/theme";
 import {
   loadPreferences,
@@ -54,6 +55,7 @@ async function writeClipboardText(text: string): Promise<void> {
 }
 
 export function App() {
+  const { locale, t } = useI18n();
   const [preferences, setPreferences] = useState<AppPreferences>(() =>
     loadPreferences()
   );
@@ -229,12 +231,12 @@ export function App() {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "l") {
         e.preventDefault();
-        lockVault("Ctrl+L kısayolu");
+        lockVault(t("ws.lockReasonShortcut"));
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [unlockedVault, lockVault]);
+  }, [unlockedVault, lockVault, t]);
 
   // Inactivity auto-lock monitor
   useEffect(() => {
@@ -261,7 +263,7 @@ export function App() {
       const remaining = Math.max(0, timeoutSec - elapsedSec);
       setAutoLockSecondsLeft(remaining);
       if (remaining <= 0) {
-        lockVault(`${preferences.autoLockMinutes} dk hareketsizlik`);
+        lockVault(t("ws.lockReasonIdle", { min: preferences.autoLockMinutes }));
       }
     }, 1000);
 
@@ -271,7 +273,7 @@ export function App() {
         window.removeEventListener(ev, recordActivity);
       }
     };
-  }, [unlockedVault, preferences.autoLockMinutes, lockVault]);
+  }, [unlockedVault, preferences.autoLockMinutes, lockVault, t]);
 
   // Persist encrypted vault with fresh 12-byte IV on every mutation (skipped in Demo Mode)
   const persistVaultMutation = useCallback(
@@ -426,7 +428,7 @@ export function App() {
           resolvedTheme={resolvedTheme}
           autoLockSecondsLeft={autoLockSecondsLeft}
           onLockNow={lockVault}
-          onExitDemoToCreate={() => lockVault("Demo modundan çıkış")}
+          onExitDemoToCreate={() => lockVault(t("ws.lockReasonDemoExit"))}
           onToggleTheme={toggleTheme}
           onSelectTheme={setThemePreset}
           onUpdatePreferences={updatePreferences}
@@ -465,7 +467,7 @@ export function App() {
             cryptoKeyRef.current = null;
             saltRef.current = null;
             setIsDemoMode(true);
-            setUnlockedVault(createDemoVaultData());
+            setUnlockedVault(createDemoVaultData(locale));
           }}
           onVaultReset={() => {
             setStoredEnvelope(null);

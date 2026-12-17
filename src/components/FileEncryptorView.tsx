@@ -22,6 +22,7 @@ import {
   type BkencHeaderInfo,
 } from "../crypto/fileCrypto";
 import { PBKDF2_ITERATIONS } from "../crypto/vaultCrypto";
+import { useI18n } from "../lib/i18n";
 import {
   calculateEntropyBits,
   classifyPasswordStrength,
@@ -46,8 +47,14 @@ function formatByteSize(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
-function triggerBlobDownload(bytes: Uint8Array<ArrayBuffer>, fileName: string, mimeType: string) {
-  const blob = new Blob([bytes], { type: mimeType || "application/octet-stream" });
+function triggerBlobDownload(
+  bytes: Uint8Array<ArrayBuffer>,
+  fileName: string,
+  mimeType: string
+) {
+  const blob = new Blob([bytes], {
+    type: mimeType || "application/octet-stream",
+  });
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
   anchor.href = url;
@@ -63,6 +70,7 @@ export function FileEncryptorView({
   onCloseStandalone,
   onNotify,
 }: FileEncryptorViewProps) {
+  const { locale, t, localizeStrength } = useI18n();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [mode, setMode] = useState<FileMode>("encrypt");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -127,25 +135,23 @@ export function FileEncryptorView({
     e.preventDefault();
     if (!selectedFile || !fileBytes) {
       setPhase("error");
-      setStatusMessage("Önce şifrelemek veya çözmek istediğin dosyayı seç.");
+      setStatusMessage(t("file.errNoFile"));
       return;
     }
     if (!password) {
       setPhase("error");
-      setStatusMessage("İşlem için bir parola girmelisin.");
+      setStatusMessage(t("file.errNoPw"));
       return;
     }
     if (mode === "encrypt" && confirmPassword && password !== confirmPassword) {
       setPhase("error");
-      setStatusMessage("İki parola alanı birbiriyle eşleşmiyor.");
+      setStatusMessage(t("file.errMismatch"));
       return;
     }
 
     setPhase("processing");
     setStatusMessage(
-      mode === "encrypt"
-        ? "PBKDF2 (600.000 tur) anahtarı türetiliyor ve AES-256-GCM blokları mühürleniyor…"
-        : "Başlık (AAD) doğrulanıyor ve dosya baytları çözülüyor…"
+      mode === "encrypt" ? t("file.statusEncrypting") : t("file.statusDecrypting")
     );
     setSealedBlocks(6);
 
@@ -168,11 +174,12 @@ export function FileEncryptorView({
           outBytes: encrypted,
           outMime: "application/octet-stream",
         });
-        setStatusMessage(
-          `Dosya AES-256-GCM ile mühürlendi (${formatByteSize(encrypted.byteLength)}).`
-        );
+        const msg = t("file.statusEncrypted", {
+          size: formatByteSize(encrypted.byteLength),
+        });
+        setStatusMessage(msg);
         triggerBlobDownload(encrypted, outName, "application/octet-stream");
-        onNotify?.(`${outName} şifrelendi ve indirildi.`);
+        onNotify?.(msg);
       } else {
         const decrypted = await decryptFileBytes(fileBytes, password);
         setSealedBlocks(BLOCK_COUNT);
@@ -183,23 +190,22 @@ export function FileEncryptorView({
           outBytes: decrypted.bytes,
           outMime: decrypted.metadata.mimeType,
         });
-        setStatusMessage(
-          `Bütünlük doğrulandı. "${decrypted.metadata.name}" kayıpsız geri çözüldü.`
-        );
+        const msg = t("file.statusDecrypted", { name: decrypted.metadata.name });
+        setStatusMessage(msg);
         triggerBlobDownload(
           decrypted.bytes,
           decrypted.metadata.name,
           decrypted.metadata.mimeType
         );
-        onNotify?.(`${decrypted.metadata.name} kayıpsız çözüldü.`);
+        onNotify?.(msg);
       }
     } catch (err) {
       setPhase("error");
       setSealedBlocks(0);
       setStatusMessage(
-        err instanceof FileCryptoError
+        err instanceof FileCryptoError && locale === "tr"
           ? err.message
-          : "Dosya işlemi tamamlanamadı. Parolayı ve dosya bütünlüğünü kontrol et."
+          : t("file.errGeneric")
       );
     }
   };
@@ -208,10 +214,7 @@ export function FileEncryptorView({
   const strength = classifyPasswordStrength(entropy);
 
   return (
-    <section
-      className="space-y-6"
-      aria-labelledby="file-encryptor-heading"
-    >
+    <section className="space-y-6" aria-labelledby="file-encryptor-heading">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-1.5">
           <div className="flex flex-wrap items-center gap-2">
@@ -234,7 +237,7 @@ export function FileEncryptorView({
                   color: "var(--accent-safe)",
                 }}
               >
-                Kasa Açmadan Kullanılabilir
+                {t("file.standaloneBadge")}
               </span>
             )}
           </div>
@@ -242,21 +245,19 @@ export function FileEncryptorView({
             id="file-encryptor-heading"
             className="text-2xl font-bold tracking-tight"
           >
-            Yerel Dosya Şifreleyici (.bkenc)
+            {t("file.heading")}
           </h2>
           <p
             className="prose-measure text-sm"
             style={{ color: "var(--ink-secondary)" }}
           >
-            PDF, ZIP, fotoğraf veya yedek dosyalarını tarayıcı belleğinde
-            AES-256-GCM ve AAD başlık doğrulamasıyla şifrele. Dosya hiçbir
-            sunucuya yüklenmez; yalnızca kendi cihazında işlenir.
+            {t("file.sub")}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <SlidingPillTabs<FileMode>
-            ariaLabel="Dosya şifreleme modu"
+            ariaLabel={t("file.modeAria")}
             value={mode}
             onChange={(next) => {
               setMode(next);
@@ -266,12 +267,12 @@ export function FileEncryptorView({
             items={[
               {
                 id: "encrypt",
-                label: "Şifrele (.bkenc)",
+                label: t("file.modeEncrypt"),
                 icon: <Lock className="h-3.5 w-3.5" />,
               },
               {
                 id: "decrypt",
-                label: "Çöz",
+                label: t("file.modeDecrypt"),
                 icon: <Unlock className="h-3.5 w-3.5" />,
               },
             ]}
@@ -282,7 +283,7 @@ export function FileEncryptorView({
               onClick={onCloseStandalone}
               className="pressable btn-subtle px-3 py-2 text-xs font-semibold"
             >
-              Kasa Kapısına Dön
+              {t("file.backToGate")}
             </button>
           )}
         </div>
@@ -295,7 +296,6 @@ export function FileEncryptorView({
           className="panel-frame space-y-5 p-5 sm:p-6 lg:col-span-7"
           noValidate
         >
-          {/* Dropzone */}
           <div
             onDragOver={(e) => {
               e.preventDefault();
@@ -354,22 +354,21 @@ export function FileEncryptorView({
                   >
                     {formatByteSize(selectedFile.size)}
                     {detectedHeader
-                      ? ` · ${detectedHeader.magic} · ${detectedHeader.iterations.toLocaleString("tr-TR")} tur`
-                      : " · Ham yerel dosya"}
+                      ? ` · ${detectedHeader.magic} · ${t("file.rounds", {
+                          n: detectedHeader.iterations.toLocaleString(locale),
+                        })}`
+                      : ` · ${t("file.rawLocal")}`}
                   </p>
                 </div>
               ) : (
                 <div className="space-y-1">
                   <p className="text-sm font-semibold">
                     {mode === "encrypt"
-                      ? "Şifrelenecek dosyayı buraya sürükle"
-                      : "Çözülecek .bkenc dosyasını buraya sürükle"}
+                      ? t("file.dropEncrypt")
+                      : t("file.dropDecrypt")}
                   </p>
-                  <p
-                    className="text-xs"
-                    style={{ color: "var(--ink-muted)" }}
-                  >
-                    PDF, ZIP, PNG, DOCX veya herhangi bir ikili dosya desteklenir
+                  <p className="text-xs" style={{ color: "var(--ink-muted)" }}>
+                    {t("file.dropHint")}
                   </p>
                 </div>
               )}
@@ -380,12 +379,15 @@ export function FileEncryptorView({
                 className="pressable btn-outline mt-1 inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold"
               >
                 <FileUp className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{selectedFile ? "Farklı Dosya Seç" : "Dosya Seç"}</span>
+                <span>
+                  {selectedFile
+                    ? t("file.chooseDifferent")
+                    : t("file.chooseFile")}
+                </span>
               </button>
             </div>
           </div>
 
-          {/* Password inputs */}
           <div className="space-y-3">
             <div>
               <div className="mb-1.5 flex items-center justify-between gap-2">
@@ -395,8 +397,8 @@ export function FileEncryptorView({
                   style={{ color: "var(--ink-secondary)" }}
                 >
                   {mode === "encrypt"
-                    ? "Dosya Şifreleme Parolası *"
-                    : "Dosya Çözme Parolası *"}
+                    ? t("file.pwEncryptLabel")
+                    : t("file.pwDecryptLabel")}
                 </label>
                 {mode === "encrypt" && (
                   <button
@@ -404,7 +406,7 @@ export function FileEncryptorView({
                     onClick={() => {
                       const generated = generatePassphrase({
                         wordCount: 4,
-                        language: "tr",
+                        language: locale,
                         separator: "-",
                         capitalize: false,
                         includeNumber: true,
@@ -417,7 +419,7 @@ export function FileEncryptorView({
                     style={{ color: "var(--ink-primary)" }}
                   >
                     <RefreshCw className="h-3 w-3" aria-hidden="true" />
-                    <span>Güçlü Kelime Dizisi Öner</span>
+                    <span>{t("file.suggestPhrase")}</span>
                   </button>
                 )}
               </div>
@@ -430,8 +432,8 @@ export function FileEncryptorView({
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder={
                     mode === "encrypt"
-                      ? "Güçlü bir dosya parolası belirle"
-                      : "Şifrelemede kullandığın parolayı gir"
+                      ? t("file.pwEncryptPlaceholder")
+                      : t("file.pwDecryptPlaceholder")
                   }
                   autoComplete="off"
                   className="field-input font-mono-code pr-10"
@@ -441,7 +443,9 @@ export function FileEncryptorView({
                   onClick={() => setShowPassword((v) => !v)}
                   className="pressable absolute top-1/2 right-2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md"
                   style={{ color: "var(--ink-secondary)" }}
-                  aria-label={showPassword ? "Parolayı gizle" : "Parolayı göster"}
+                  aria-label={
+                    showPassword ? t("file.pwHideAria") : t("file.pwShowAria")
+                  }
                 >
                   {showPassword ? (
                     <EyeOff className="h-4 w-4" />
@@ -454,14 +458,14 @@ export function FileEncryptorView({
               {mode === "encrypt" && password.length > 0 && (
                 <div className="mt-2 flex items-center justify-between gap-3 text-[11px]">
                   <span style={{ color: "var(--ink-muted)" }}>
-                    Tahmini entropi:{" "}
+                    {t("file.entropyLabel")}{" "}
                     <strong
                       className="font-mono-code"
                       style={{ color: "var(--ink-primary)" }}
                     >
                       {entropy} bit
                     </strong>{" "}
-                    ({strength.label})
+                    ({localizeStrength(strength.label)})
                   </span>
                 </div>
               )}
@@ -474,14 +478,14 @@ export function FileEncryptorView({
                   className="mb-1.5 block text-xs font-medium"
                   style={{ color: "var(--ink-secondary)" }}
                 >
-                  Parolayı Doğrula
+                  {t("file.confirmLabel")}
                 </label>
                 <input
                   id="bkenc-password-confirm"
                   type={showPassword ? "text" : "password"}
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
-                  placeholder="Aynı parolayı tekrar yaz"
+                  placeholder={t("file.confirmPlaceholder")}
                   autoComplete="off"
                   className="field-input font-mono-code"
                 />
@@ -539,8 +543,8 @@ export function FileEncryptorView({
                   <Lock className="h-4 w-4" aria-hidden="true" />
                   <span>
                     {phase === "processing"
-                      ? "Mühürleniyor…"
-                      : "AES-256-GCM ile Şifrele & İndir"}
+                      ? t("file.btnEncrypting")
+                      : t("file.btnEncrypt")}
                   </span>
                 </>
               ) : (
@@ -548,8 +552,8 @@ export function FileEncryptorView({
                   <Unlock className="h-4 w-4" aria-hidden="true" />
                   <span>
                     {phase === "processing"
-                      ? "Doğrulanıyor…"
-                      : "Kayıpsız Çöz & İndir"}
+                      ? t("file.btnDecrypting")
+                      : t("file.btnDecrypt")}
                   </span>
                 </>
               )}
@@ -568,7 +572,7 @@ export function FileEncryptorView({
                 className="pressable btn-outline inline-flex items-center gap-1.5 px-3.5 py-2.5 text-xs font-semibold"
               >
                 <Download className="h-4 w-4" aria-hidden="true" />
-                <span>Tekrar İndir</span>
+                <span>{t("file.downloadAgain")}</span>
               </button>
             )}
           </div>
@@ -579,7 +583,7 @@ export function FileEncryptorView({
           <div className="space-y-5">
             <div className="flex items-center justify-between gap-2">
               <h3 className="text-sm font-semibold tracking-tight">
-                Bayt Bloğu Mühürleme Durumu
+                {t("file.matrixTitle")}
               </h3>
               <span
                 className="font-mono-code rounded border px-2 py-0.5 text-[11px]"
@@ -598,19 +602,20 @@ export function FileEncryptorView({
                   ? "GCM TAG OK"
                   : phase === "processing"
                     ? "KDF 600K…"
-                    : "HAZIR"}
+                    : t("file.matrixReady")}
               </span>
             </div>
 
-            {/* 24-block byte sealing matrix */}
             <div
               className="grid grid-cols-6 gap-2"
-              aria-label="Şifreleme blok matrisi"
+              aria-label={t("file.matrixAria")}
             >
               {Array.from({ length: BLOCK_COUNT }, (_, idx) => {
                 const isSealed = idx < sealedBlocks;
                 const isActive =
-                  phase === "processing" && idx >= sealedBlocks && idx < sealedBlocks + 6;
+                  phase === "processing" &&
+                  idx >= sealedBlocks &&
+                  idx < sealedBlocks + 6;
                 const hexLabel = idx.toString(16).toUpperCase().padStart(2, "0");
                 return (
                   <div
@@ -647,7 +652,6 @@ export function FileEncryptorView({
               })}
             </div>
 
-            {/* Technical container layout */}
             <div
               className="space-y-2.5 rounded-xl border p-4 text-xs"
               style={{
@@ -656,28 +660,40 @@ export function FileEncryptorView({
               }}
             >
               <p className="font-mono-code text-[11px] font-semibold">
-                .bkenc Kapsayıcı Yapısı (40 Bayt AAD Başlık)
+                {t("file.specTitle")}
               </p>
               <dl className="space-y-1.5 text-[11px]">
                 <div className="flex justify-between gap-2">
-                  <dt style={{ color: "var(--ink-muted)" }}>İmza (0..7)</dt>
+                  <dt style={{ color: "var(--ink-muted)" }}>
+                    {t("file.specMagic")}
+                  </dt>
                   <dd className="font-mono-code font-semibold">{BKENC_MAGIC}</dd>
                 </div>
                 <div className="flex justify-between gap-2">
-                  <dt style={{ color: "var(--ink-muted)" }}>Anahtar Türetme</dt>
-                  <dd className="font-mono-code">PBKDF2-SHA256 · 600.000 tur</dd>
+                  <dt style={{ color: "var(--ink-muted)" }}>
+                    {t("file.specKdf")}
+                  </dt>
+                  <dd className="font-mono-code">{t("file.specKdfVal")}</dd>
                 </div>
                 <div className="flex justify-between gap-2">
-                  <dt style={{ color: "var(--ink-muted)" }}>Salt & IV</dt>
-                  <dd className="font-mono-code">16 bayt Salt · 12 bayt IV</dd>
+                  <dt style={{ color: "var(--ink-muted)" }}>
+                    {t("file.specSaltIv")}
+                  </dt>
+                  <dd className="font-mono-code">{t("file.specSaltIvVal")}</dd>
                 </div>
                 <div className="flex justify-between gap-2">
-                  <dt style={{ color: "var(--ink-muted)" }}>Doğrulama</dt>
+                  <dt style={{ color: "var(--ink-muted)" }}>
+                    {t("file.specAuth")}
+                  </dt>
                   <dd className="font-mono-code">AES-256-GCM + AAD 128-bit Tag</dd>
                 </div>
                 <div className="flex justify-between gap-2">
-                  <dt style={{ color: "var(--ink-muted)" }}>Dosya Adı Gizliliği</dt>
-                  <dd className="font-mono-code">Şifreli gövde içinde gizli</dd>
+                  <dt style={{ color: "var(--ink-muted)" }}>
+                    {t("file.specNamePrivacy")}
+                  </dt>
+                  <dd className="font-mono-code">
+                    {t("file.specNamePrivacyVal")}
+                  </dd>
                 </div>
               </dl>
             </div>

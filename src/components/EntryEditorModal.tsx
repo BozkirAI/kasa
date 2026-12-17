@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { RefreshCw, Star, Trash2, X } from "lucide-react";
 import { parseTotpInput } from "../crypto/totp";
+import { useI18n } from "../lib/i18n";
 import { generateRandomPassword } from "../lib/passwordTools";
 import { generateEntryId } from "../lib/vaultStorage";
 import type { EntryType, VaultEntry } from "../types/vault";
@@ -23,14 +24,16 @@ export function EntryEditorModal({
   onSave,
   onDelete,
 }: EntryEditorModalProps) {
+  const { t } = useI18n();
   const titleInputRef = useRef<HTMLInputElement>(null);
   const [type, setType] = useState<EntryType>(initialEntry?.type ?? "login");
   const [title, setTitle] = useState(initialEntry?.title ?? "");
   const [favorite, setFavorite] = useState(initialEntry?.favorite ?? false);
-  const [folder, setFolder] = useState(initialEntry?.folder ?? "Genel");
+  const [folder, setFolder] = useState(
+    initialEntry?.folder ?? t("common.folderGeneral")
+  );
   const [tagsRaw, setTagsRaw] = useState((initialEntry?.tags ?? []).join(", "));
 
-  // Login
   const [url, setUrl] = useState(initialEntry?.url ?? "");
   const [username, setUsername] = useState(initialEntry?.username ?? "");
   const [password, setPassword] = useState(
@@ -38,7 +41,6 @@ export function EntryEditorModal({
   );
   const [totpSecret, setTotpSecret] = useState(initialEntry?.totpSecret ?? "");
 
-  // Card / IBAN
   const [bankName, setBankName] = useState(initialEntry?.bankName ?? "");
   const [cardHolder, setCardHolder] = useState(initialEntry?.cardHolder ?? "");
   const [cardNumber, setCardNumber] = useState(initialEntry?.cardNumber ?? "");
@@ -46,7 +48,6 @@ export function EntryEditorModal({
   const [cardCvv, setCardCvv] = useState(initialEntry?.cardCvv ?? "");
   const [iban, setIban] = useState(initialEntry?.iban ?? "");
 
-  // Wi-Fi / SSH
   const [networkSsid, setNetworkSsid] = useState(
     initialEntry?.networkSsid ?? ""
   );
@@ -56,7 +57,6 @@ export function EntryEditorModal({
   const [sshHost, setSshHost] = useState(initialEntry?.sshHost ?? "");
   const [sshKey, setSshKey] = useState(initialEntry?.sshKey ?? "");
 
-  // Common note
   const [notes, setNotes] = useState(initialEntry?.notes ?? "");
   const [error, setError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -66,7 +66,7 @@ export function EntryEditorModal({
     setType(initialEntry?.type ?? "login");
     setTitle(initialEntry?.title ?? "");
     setFavorite(initialEntry?.favorite ?? false);
-    setFolder(initialEntry?.folder ?? "Genel");
+    setFolder(initialEntry?.folder ?? t("common.folderGeneral"));
     setTagsRaw((initialEntry?.tags ?? []).join(", "));
     setUrl(initialEntry?.url ?? "");
     setUsername(initialEntry?.username ?? "");
@@ -87,7 +87,7 @@ export function EntryEditorModal({
     setConfirmDelete(false);
     const id = window.setTimeout(() => titleInputRef.current?.focus(), 30);
     return () => window.clearTimeout(id);
-  }, [open, initialEntry, prefilledPassword]);
+  }, [open, initialEntry, prefilledPassword, t]);
 
   useEffect(() => {
     if (!open) return;
@@ -103,7 +103,7 @@ export function EntryEditorModal({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim()) {
-      setError("Kayıt için bir başlık yazmalısın.");
+      setError(t("edit.errTitle"));
       return;
     }
 
@@ -123,9 +123,9 @@ export function EntryEditorModal({
         totpAlgorithm = parsed.algorithm;
       } catch (err) {
         setError(
-          err instanceof Error
-            ? `2FA / TOTP hatası: ${err.message}`
-            : "TOTP anahtarı geçersiz."
+          t("edit.errTotp", {
+            msg: err instanceof Error ? err.message : t("totp.errInvalid"),
+          })
         );
         return;
       }
@@ -136,7 +136,7 @@ export function EntryEditorModal({
 
     const tags = tagsRaw
       .split(",")
-      .map((t) => t.trim())
+      .map((tag) => tag.trim())
       .filter(Boolean);
 
     const saved: VaultEntry = {
@@ -144,7 +144,7 @@ export function EntryEditorModal({
       type,
       title: title.trim(),
       favorite,
-      folder: folder.trim() || "Genel",
+      folder: folder.trim() || t("common.folderGeneral"),
       tags,
       url: url.trim() || undefined,
       username: username.trim() || undefined,
@@ -190,14 +190,14 @@ export function EntryEditorModal({
       <div className="panel-frame thin-scroll max-h-[90dvh] w-full max-w-2xl overflow-y-auto p-5 sm:p-6">
         <div className="mb-5 flex items-center justify-between gap-3">
           <h2 id="entry-modal-title" className="text-lg font-bold tracking-tight">
-            {initialEntry ? "Kaydı Düzenle" : "Yeni Şifreli Kayıt"}
+            {initialEntry ? t("edit.titleEdit") : t("edit.titleNew")}
           </h2>
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => setFavorite((f) => !f)}
               className="pressable btn-subtle flex h-9 w-9 items-center justify-center"
-              aria-label={favorite ? "Favorilerden çıkar" : "Favorilere ekle"}
+              aria-label={favorite ? t("edit.favRemove") : t("edit.favAdd")}
               aria-pressed={favorite}
             >
               <Star
@@ -209,7 +209,7 @@ export function EntryEditorModal({
               type="button"
               onClick={onClose}
               className="pressable btn-subtle flex h-9 w-9 items-center justify-center"
-              aria-label="Pencereyi kapat"
+              aria-label={t("edit.closeAria")}
             >
               <X className="h-4 w-4" />
             </button>
@@ -218,15 +218,15 @@ export function EntryEditorModal({
 
         <form onSubmit={handleSubmit} className="space-y-4" noValidate>
           <SlidingPillTabs<EntryType>
-            ariaLabel="Kayıt türü"
+            ariaLabel={t("edit.typeAria")}
             size="sm"
             value={type}
             onChange={setType}
             items={[
-              { id: "login", label: "Giriş Hesabı" },
-              { id: "note", label: "Güvenli Not" },
-              { id: "card", label: "Kart / IBAN" },
-              { id: "wifi", label: "Wi-Fi / SSH" },
+              { id: "login", label: t("edit.typeLogin") },
+              { id: "note", label: t("edit.typeNote") },
+              { id: "card", label: t("edit.typeCard") },
+              { id: "wifi", label: t("edit.typeWifi") },
             ]}
           />
 
@@ -237,7 +237,7 @@ export function EntryEditorModal({
                 className="mb-1 block text-xs font-medium"
                 style={{ color: "var(--ink-secondary)" }}
               >
-                Başlık *
+                {t("edit.fieldTitle")}
               </label>
               <input
                 ref={titleInputRef}
@@ -248,7 +248,7 @@ export function EntryEditorModal({
                   setTitle(e.target.value);
                   if (error) setError(null);
                 }}
-                placeholder="Örn. GitHub · Kişisel"
+                placeholder={t("edit.fieldTitlePh")}
                 className="field-input"
               />
             </div>
@@ -259,14 +259,14 @@ export function EntryEditorModal({
                 className="mb-1 block text-xs font-medium"
                 style={{ color: "var(--ink-secondary)" }}
               >
-                Klasör
+                {t("edit.fieldFolder")}
               </label>
               <input
                 id="entry-folder"
                 type="text"
                 value={folder}
                 onChange={(e) => setFolder(e.target.value)}
-                placeholder="Örn. Geliştirme, Eğitim, Finans"
+                placeholder={t("edit.fieldFolderPh")}
                 className="field-input"
               />
             </div>
@@ -281,7 +281,7 @@ export function EntryEditorModal({
                     className="mb-1 block text-xs font-medium"
                     style={{ color: "var(--ink-secondary)" }}
                   >
-                    Web Adresi (URL)
+                    {t("edit.fieldUrl")}
                   </label>
                   <input
                     id="entry-url"
@@ -298,7 +298,7 @@ export function EntryEditorModal({
                     className="mb-1 block text-xs font-medium"
                     style={{ color: "var(--ink-secondary)" }}
                   >
-                    Kullanıcı Adı / E-Posta
+                    {t("edit.fieldUsername")}
                   </label>
                   <input
                     id="entry-username"
@@ -318,7 +318,7 @@ export function EntryEditorModal({
                     className="text-xs font-medium"
                     style={{ color: "var(--ink-secondary)" }}
                   >
-                    Parola
+                    {t("edit.fieldPassword")}
                   </label>
                   <button
                     type="button"
@@ -337,7 +337,7 @@ export function EntryEditorModal({
                     className="inline-flex items-center gap-1 text-[11px] font-semibold underline underline-offset-4"
                   >
                     <RefreshCw className="h-3 w-3" aria-hidden="true" />
-                    <span>Güçlü Parola Üret</span>
+                    <span>{t("edit.genStrongPw")}</span>
                   </button>
                 </div>
                 <input
@@ -345,7 +345,7 @@ export function EntryEditorModal({
                   type="text"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Parolayı yaz veya üret"
+                  placeholder={t("edit.fieldPasswordPh")}
                   className="field-input font-mono-code"
                 />
               </div>
@@ -356,14 +356,14 @@ export function EntryEditorModal({
                   className="mb-1 block text-xs font-medium"
                   style={{ color: "var(--ink-secondary)" }}
                 >
-                  2FA / TOTP Gizli Anahtarı (Base32 veya otpauth:// URI)
+                  {t("edit.fieldTotp")}
                 </label>
                 <input
                   id="entry-totp"
                   type="text"
                   value={totpSecret}
                   onChange={(e) => setTotpSecret(e.target.value)}
-                  placeholder="İsteğe bağlı: JBSWY3DPEHPK3PXP"
+                  placeholder={t("edit.fieldTotpPh")}
                   className="field-input font-mono-code"
                 />
               </div>
@@ -378,7 +378,7 @@ export function EntryEditorModal({
                   className="mb-1 block text-xs font-medium"
                   style={{ color: "var(--ink-secondary)" }}
                 >
-                  Banka / Kurum
+                  {t("edit.fieldBank")}
                 </label>
                 <input
                   id="entry-bank"
@@ -394,7 +394,7 @@ export function EntryEditorModal({
                   className="mb-1 block text-xs font-medium"
                   style={{ color: "var(--ink-secondary)" }}
                 >
-                  Kart Sahibi
+                  {t("edit.fieldHolder")}
                 </label>
                 <input
                   id="entry-holder"
@@ -410,7 +410,7 @@ export function EntryEditorModal({
                   className="mb-1 block text-xs font-medium"
                   style={{ color: "var(--ink-secondary)" }}
                 >
-                  Kart Numarası
+                  {t("edit.fieldCardNum")}
                 </label>
                 <input
                   id="entry-card-num"
@@ -428,7 +428,7 @@ export function EntryEditorModal({
                     className="mb-1 block text-xs font-medium"
                     style={{ color: "var(--ink-secondary)" }}
                   >
-                    SKT
+                    {t("edit.fieldExpiry")}
                   </label>
                   <input
                     id="entry-expiry"
@@ -445,7 +445,7 @@ export function EntryEditorModal({
                     className="mb-1 block text-xs font-medium"
                     style={{ color: "var(--ink-secondary)" }}
                   >
-                    CVV
+                    {t("edit.fieldCvv")}
                   </label>
                   <input
                     id="entry-cvv"
@@ -463,7 +463,7 @@ export function EntryEditorModal({
                   className="mb-1 block text-xs font-medium"
                   style={{ color: "var(--ink-secondary)" }}
                 >
-                  IBAN
+                  {t("edit.fieldIban")}
                 </label>
                 <input
                   id="entry-iban"
@@ -485,7 +485,7 @@ export function EntryEditorModal({
                   className="mb-1 block text-xs font-medium"
                   style={{ color: "var(--ink-secondary)" }}
                 >
-                  Wi-Fi Ağ Adı (SSID)
+                  {t("edit.fieldSsid")}
                 </label>
                 <input
                   id="entry-ssid"
@@ -501,7 +501,7 @@ export function EntryEditorModal({
                   className="mb-1 block text-xs font-medium"
                   style={{ color: "var(--ink-secondary)" }}
                 >
-                  Güvenlik / Anahtar Türü
+                  {t("edit.fieldWifiSec")}
                 </label>
                 <select
                   id="entry-wifi-sec"
@@ -526,7 +526,7 @@ export function EntryEditorModal({
                   className="mb-1 block text-xs font-medium"
                   style={{ color: "var(--ink-secondary)" }}
                 >
-                  Ağ / Anahtar Parolası
+                  {t("edit.fieldWifiPass")}
                 </label>
                 <input
                   id="entry-wifi-pass"
@@ -542,7 +542,7 @@ export function EntryEditorModal({
                   className="mb-1 block text-xs font-medium"
                   style={{ color: "var(--ink-secondary)" }}
                 >
-                  SSH Hedef (user@host:port)
+                  {t("edit.fieldSshHost")}
                 </label>
                 <input
                   id="entry-ssh-host"
@@ -559,7 +559,7 @@ export function EntryEditorModal({
                   className="mb-1 block text-xs font-medium"
                   style={{ color: "var(--ink-secondary)" }}
                 >
-                  SSH Anahtarı / Parmak İzi
+                  {t("edit.fieldSshKey")}
                 </label>
                 <textarea
                   id="entry-ssh-key"
@@ -578,14 +578,14 @@ export function EntryEditorModal({
               className="mb-1 block text-xs font-medium"
               style={{ color: "var(--ink-secondary)" }}
             >
-              Etiketler (virgülle ayır)
+              {t("edit.fieldTags")}
             </label>
             <input
               id="entry-tags"
               type="text"
               value={tagsRaw}
               onChange={(e) => setTagsRaw(e.target.value)}
-              placeholder="kod, 2fa, yedek"
+              placeholder={t("edit.fieldTagsPh")}
               className="field-input"
             />
           </div>
@@ -596,14 +596,14 @@ export function EntryEditorModal({
               className="mb-1 block text-xs font-medium"
               style={{ color: "var(--ink-secondary)" }}
             >
-              {type === "note" ? "Şifreli Not İçeriği" : "Notlar"}
+              {type === "note" ? t("edit.fieldNoteBody") : t("edit.fieldNotes")}
             </label>
             <textarea
               id="entry-notes"
               rows={type === "note" ? 6 : 3}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="Bu alandaki tüm metin AES-256-GCM ile şifrelenir."
+              placeholder={t("edit.fieldNotesPh")}
               className="field-input font-mono-code"
             />
           </div>
@@ -633,7 +633,7 @@ export function EntryEditorModal({
                     className="text-xs font-semibold"
                     style={{ color: "var(--accent-danger)" }}
                   >
-                    Kalıcı olarak silinsin mi?
+                    {t("edit.deleteQuestion")}
                   </span>
                   <button
                     type="button"
@@ -645,14 +645,14 @@ export function EntryEditorModal({
                       color: "#ffffff",
                     }}
                   >
-                    Evet, Sil
+                    {t("edit.deleteYes")}
                   </button>
                   <button
                     type="button"
                     onClick={() => setConfirmDelete(false)}
                     className="pressable btn-subtle px-2.5 py-1.5 text-xs font-semibold"
                   >
-                    Vazgeç
+                    {t("common.cancel")}
                   </button>
                 </div>
               ) : (
@@ -663,7 +663,7 @@ export function EntryEditorModal({
                   style={{ color: "var(--accent-danger)" }}
                 >
                   <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Kaydı Sil</span>
+                  <span>{t("edit.deleteBtn")}</span>
                 </button>
               )
             ) : (
@@ -676,13 +676,13 @@ export function EntryEditorModal({
                 onClick={onClose}
                 className="pressable btn-subtle px-3.5 py-2 text-xs font-semibold"
               >
-                İptal
+                {t("common.close")}
               </button>
               <button
                 type="submit"
                 className="pressable btn-ink px-4 py-2 text-xs font-semibold"
               >
-                Şifrele ve Kaydet
+                {t("edit.saveBtn")}
               </button>
             </div>
           </div>

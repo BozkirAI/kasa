@@ -15,6 +15,10 @@
 <h1 align="center">KonPLR — BozkırEdu Kasa</h1>
 
 <p align="center">
+  <strong>Türkçe</strong> · <a href="./README.en.md">English</a>
+</p>
+
+<p align="center">
   <strong>Sıfır-Bilgi (Zero-Knowledge) Web Crypto AES-256-GCM parola yöneticisi, canlı 2FA (TOTP) doğrulayıcı ve yerel dosya şifreleyici</strong>
 </p>
 
@@ -30,6 +34,7 @@
   <img src="https://img.shields.io/badge/2FA-RFC_6238_TOTP-000000?style=flat-square" alt="RFC 6238 TOTP" />
   <img src="https://img.shields.io/badge/CSP-connect--src_none-000000?style=flat-square" alt="CSP connect-src none" />
   <img src="https://img.shields.io/badge/A%C4%9F-Sunucusuz_%26_%C3%87evrimd%C4%B1%C5%9F%C4%B1_PWA-000000?style=flat-square" alt="Sunucusuz ve Çevrimdışı PWA" />
+  <img src="https://img.shields.io/badge/Dil-TR_%2F_EN-000000?style=flat-square" alt="Türkçe ve İngilizce" />
   <img src="https://img.shields.io/badge/Lisans-MIT-000000?style=flat-square" alt="MIT Lisansı" />
 </p>
 
@@ -76,7 +81,7 @@ BozkırEdu Kasa özel veya deneysel şifreleme algoritmaları yazmaz; tüm kript
 
 ### Arayüz, temalar ve çevrimdışı PWA
 - BozkırEdu editoryal tasarım diliyle OLED Siyah, Beyaz / Siyah, Sıcak Kâğıt ve Kripto Terminal temaları yer alır; destekleyen tarayıcılarda dairesel View Transitions geçişi kullanılır.
-- Tek tıkla açılan **Animasyonsuz / Düşük RAM** modu ve `prefers-reduced-motion` desteği tüm geçişleri ve görsel efektleri kapatır.
+- Tek tıkla açılan **Animasyonsuz / Düşük RAM** modu, **Türkçe / İngilizce (`TR / EN`)** dil seçici ve `prefers-reduced-motion` desteği yer alır.
 - Self-hosted `@fontsource-variable/plus-jakarta-sans` ve `@fontsource-variable/jetbrains-mono` fontları ile `public/sw.js` Service Worker sayesinde tamamen çevrimdışı çalışır.
 
 ## Kurulum ve doğrulama

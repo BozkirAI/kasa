@@ -29,7 +29,7 @@ const MIME = {
 };
 
 const STRICT_CSP =
-  "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; worker-src 'self'; manifest-src 'self'";
+  "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; media-src 'none'; object-src 'none'; frame-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; worker-src 'self'; manifest-src 'self'";
 
 function startStaticServer() {
   return new Promise((resolveServer) => {
@@ -130,22 +130,39 @@ async function main() {
       clip: { x: 0, y: 0, width: 1200, height: 630 },
     });
 
-    // 2. Responsive horizontal overflow checks (320px, 768px, 1440px)
-    for (const vp of [
-      { width: 320, height: 640 },
-      { width: 768, height: 1024 },
-      { width: 1440, height: 900 },
-    ]) {
-      await page.setViewportSize(vp);
-      await page.waitForTimeout(150);
-      const overflow = await page.evaluate(
-        () =>
-          document.documentElement.scrollWidth > window.innerWidth + 1
-      );
-      if (overflow) {
-        throw new Error(`Yatay taşma tespit edildi: ${vp.width}x${vp.height}`);
+    // 2. Responsive horizontal overflow checks (320px, 768px, 1440px) in TR and EN
+    for (const langMode of ["tr", "en"]) {
+      if (langMode === "en") {
+        await page.getByRole("button", { name: /Dili İngilizce yap/i }).click();
+        await page.waitForTimeout(150);
+        const enBtn = await page
+          .getByRole("button", { name: /Explore Demo Vault/i })
+          .isVisible();
+        if (!enBtn) {
+          throw new Error("İngilizce dil geçişi çalışmadı.");
+        }
+      }
+      for (const vp of [
+        { width: 320, height: 640 },
+        { width: 768, height: 1024 },
+        { width: 1440, height: 900 },
+      ]) {
+        await page.setViewportSize(vp);
+        await page.waitForTimeout(150);
+        const overflow = await page.evaluate(
+          () =>
+            document.documentElement.scrollWidth > window.innerWidth + 1
+        );
+        if (overflow) {
+          throw new Error(
+            `Yatay taşma tespit edildi (${langMode}): ${vp.width}x${vp.height}`
+          );
+        }
       }
     }
+    // Switch back to Turkish for main storyboard recording
+    await page.getByRole("button", { name: /Switch language to Turkish/i }).click();
+    await page.waitForTimeout(150);
 
     // 3. Record 960x540 visual showcase frames + verify all interactive features
     await page.setViewportSize({ width: 960, height: 540 });
